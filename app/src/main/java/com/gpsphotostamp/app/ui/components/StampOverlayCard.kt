@@ -46,6 +46,7 @@ import com.gpsphotostamp.app.model.StampConfig
 import com.gpsphotostamp.app.model.StampTheme
 import com.gpsphotostamp.app.util.GeoFormatUtils
 import com.gpsphotostamp.app.util.MapTileFetcher
+import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -63,11 +64,39 @@ fun StampOverlayCard(
 
     var mapThumb by remember { mutableStateOf<Bitmap?>(null) }
 
-    LaunchedEffect(metadata.latitude, metadata.longitude) {
+    val coordKey = remember(metadata.latitude, metadata.longitude, config.mapStyle) {
         val lat = metadata.latitude
         val lng = metadata.longitude
         if (lat != null && lng != null) {
-            mapThumb = MapTileFetcher.fetchMapThumbnail(lat, lng, zoom = 16, outputSizePx = 240)
+            String.format(Locale.US, "%s:%.5f,%.5f", config.mapStyle.name, lat, lng)
+        } else {
+            null
+        }
+    }
+
+    LaunchedEffect(coordKey) {
+        val lat = metadata.latitude
+        val lng = metadata.longitude
+        if (lat != null && lng != null) {
+            val cached = MapTileFetcher.getCachedThumbnail(
+                lat = lat,
+                lng = lng,
+                zoom = MapTileFetcher.DEFAULT_ZOOM,
+                style = config.mapStyle
+            )
+            if (cached != null) {
+                mapThumb = cached
+            } else {
+                // Short debounce avoids spamming network tiles while typing coordinates manually
+                delay(150L)
+                mapThumb = MapTileFetcher.fetchMapThumbnail(
+                    lat = lat,
+                    lng = lng,
+                    zoom = MapTileFetcher.DEFAULT_ZOOM,
+                    outputSizePx = MapTileFetcher.THUMBNAIL_OUTPUT_PX,
+                    style = config.mapStyle
+                )
+            }
         } else {
             mapThumb = null
         }

@@ -14,6 +14,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -40,7 +41,9 @@ import com.gpsphotostamp.app.ui.theme.TextSecondary
 fun StampConfigDialog(
     config: StampConfig,
     strings: AppStrings,
+    currentVersion: String = "",
     onConfigChange: (StampConfig) -> Unit,
+    onCheckUpdate: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     Dialog(onDismissRequest = onDismiss) {
@@ -169,6 +172,26 @@ fun StampConfigDialog(
                     checked = config.showWeather,
                     onCheckedChange = { onConfigChange(config.copy(showWeather = it)) }
                 )
+
+                if (onCheckUpdate != null) {
+                    HorizontalDivider()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (currentVersion.isNotBlank()) {
+                            Text(
+                                text = "${strings.currentVersionLabel}: v$currentVersion",
+                                color = TextSecondary,
+                                fontSize = 12.sp
+                            )
+                        }
+                        OutlinedButton(onClick = onCheckUpdate) {
+                            Text(strings.checkUpdateBtn, fontSize = 12.sp)
+                        }
+                    }
+                }
 
                 Button(
                     onClick = onDismiss,

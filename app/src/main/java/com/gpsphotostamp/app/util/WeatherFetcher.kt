@@ -1,33 +1,69 @@
 package com.gpsphotostamp.app.util
 
 import com.gpsphotostamp.app.model.WeatherData
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Collections
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 
 object WeatherFetcher {
 
-    private var lastKey: String? = null
-    private var lastWeather: WeatherData? = null
-    private var lastFetchMillis: Long = 0L
+    private data class CachedWeather(
+        val data: WeatherData,
+        val fetchedAtMillis: Long
+    )
+
+    private const val CACHE_TTL_MS = 10 * 60_000L
+    private const val CONNECT_TIMEOUT_MS = 2500
+    private const val READ_TIMEOUT_MS = 3000
+
+    private val fetchScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val cache: MutableMap<String, CachedWeather> = Collections.synchronizedMap(
+        object : LinkedHashMap<String, CachedWeather>(16, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedWeather>?): Boolean {
+                return size > 24
+            }
+        }
+    )
+
+    private val inFlight = ConcurrentHashMap<String, Deferred<WeatherData?>>()
+
+    fun getCachedWeather(lat: Double, lng: Double): WeatherData? {
+        val key = cacheKey(lat, lng)
+        val entry = cache[key] ?: return null
+        return if (System.currentTimeMillis() - entry.fetchedAtMillis < CACHE_TTL_MS) {
+            entry.data
+        } else {
+            null
+        }
+    }
 
     /**
      * Fetches current Wind (km/h), Surface Pressure (hPa), Relative Humidity (%),
-     * and Temperature (°C) from Open-Meteo (free, no API key required).
+     * and Temperature (°C) from Open-Meteo (free, no API key required), with LRU caching
+     * and in-flight deduplication.
      */
     suspend fun fetchCurrentWeather(lat: Double, lng: Double): WeatherData? {
-        val key = String.format(Locale.US, "%.2f,%.2f", lat, lng)
-        val now = System.currentTimeMillis()
-        if (key == lastKey && lastWeather != null && (now - lastFetchMillis) < 10 * 60_000L) {
-            return lastWeather
+        val key = cacheKey(lat, lng)
+        getCachedWeather(lat, lng)?.let { return it }
+
+        val existing = inFlight[key]
+        if (existing != null) {
+            return existing.await()
         }
 
-        return withContext(Dispatchers.IO) {
+        val deferred = fetchScope.async {
             var conn: HttpURLConnection? = null
+            var shouldDisconnect = false
             try {
                 val urlStr = String.format(
                     Locale.US,
@@ -36,16 +72,23 @@ object WeatherFetcher {
                     lng
                 )
                 conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 6000
-                    readTimeout = 6000
+                    connectTimeout = CONNECT_TIMEOUT_MS
+                    readTimeout = READ_TIMEOUT_MS
                     requestMethod = "GET"
-                    setRequestProperty("User-Agent", "GPSPhotoStampApp/1.0")
+                    setRequestProperty("User-Agent", "GPSPhotoStampApp/1.1")
+                    setRequestProperty("Connection", "keep-alive")
                 }
 
-                if (conn.responseCode != HttpURLConnection.HTTP_OK) return@withContext null
+                if (conn.responseCode != HttpURLConnection.HTTP_OK) {
+                    try {
+                        conn.errorStream?.use { it.readBytes() }
+                    } catch (_: Exception) {
+                    }
+                    return@async null
+                }
                 val body = conn.inputStream.bufferedReader().use { it.readText() }
                 val root = JSONObject(body)
-                val current = root.optJSONObject("current") ?: return@withContext null
+                val current = root.optJSONObject("current") ?: return@async null
 
                 val temp = if (current.has("temperature_2m")) current.optDouble("temperature_2m") else Double.NaN
                 val humidity = if (current.has("relative_humidity_2m")) current.optDouble("relative_humidity_2m") else Double.NaN
@@ -59,18 +102,30 @@ object WeatherFetcher {
                     temperatureC = temp.takeIf { !it.isNaN() }
                 )
                 if (data.hasAnyData) {
-                    lastKey = key
-                    lastWeather = data
-                    lastFetchMillis = now
+                    cache[key] = CachedWeather(data, System.currentTimeMillis())
                     data
                 } else {
                     null
                 }
             } catch (_: Exception) {
+                shouldDisconnect = true
                 null
             } finally {
-                conn?.disconnect()
+                if (shouldDisconnect) {
+                    conn?.disconnect()
+                }
+                inFlight.remove(key)
             }
         }
+
+        val winner = inFlight.putIfAbsent(key, deferred) ?: deferred
+        if (winner !== deferred) {
+            deferred.cancel()
+        }
+        return winner.await()
+    }
+
+    private fun cacheKey(lat: Double, lng: Double): String {
+        return String.format(Locale.US, "%.2f,%.2f", lat, lng)
     }
 }

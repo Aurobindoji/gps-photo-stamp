@@ -27,7 +27,12 @@ import com.gpsphotostamp.app.model.StampConfig
 import com.gpsphotostamp.app.model.StampPosition
 import com.gpsphotostamp.app.model.StampTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileInputStream
@@ -45,7 +50,12 @@ object PhotoStampRenderer {
 
     private const val MAX_DIMENSION = 3200
 
-    suspend fun loadBitmapFromUri(context: Context, uri: Uri, maxDim: Int = MAX_DIMENSION): Bitmap? {
+    suspend fun loadBitmapFromUri(
+        context: Context,
+        uri: Uri,
+        maxDim: Int = MAX_DIMENSION,
+        mutable: Boolean = false
+    ): Bitmap? {
         return withContext(Dispatchers.IO) {
             try {
                 val orientation = ExifMetadataManager.readOrientation(context, uri)
@@ -59,6 +69,7 @@ object PhotoStampRenderer {
                 val decodeOpts = BitmapFactory.Options().apply {
                     inSampleSize = sampleSize
                     inPreferredConfig = Bitmap.Config.ARGB_8888
+                    inMutable = mutable
                 }
                 val raw = context.contentResolver.openInputStream(uri)?.use {
                     BitmapFactory.decodeStream(it, null, decodeOpts)
@@ -74,7 +85,8 @@ object PhotoStampRenderer {
     suspend fun decodeJpegBytes(
         bytes: ByteArray,
         rotationDegrees: Int = 0,
-        mirrorHorizontal: Boolean = false
+        mirrorHorizontal: Boolean = false,
+        mutable: Boolean = false
     ): Bitmap? {
         return withContext(Dispatchers.IO) {
             try {
@@ -93,6 +105,7 @@ object PhotoStampRenderer {
                 val opts = BitmapFactory.Options().apply {
                     inSampleSize = sampleSize
                     inPreferredConfig = Bitmap.Config.ARGB_8888
+                    inMutable = mutable
                 }
                 val raw = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
                     ?: return@withContext null
@@ -116,9 +129,14 @@ object PhotoStampRenderer {
         source: Bitmap,
         metadata: PhotoStampMetadata,
         config: StampConfig,
-        mapThumbnail: Bitmap? = null
+        mapThumbnail: Bitmap? = null,
+        mutateInPlace: Boolean = false
     ): Bitmap {
-        val output = source.copy(Bitmap.Config.ARGB_8888, true)
+        val output = if (mutateInPlace && source.isMutable) {
+            source
+        } else {
+            source.copy(Bitmap.Config.ARGB_8888, true)
+        }
         if (!config.applyVisualStamp) return output
 
         val canvas = Canvas(output)
@@ -699,95 +717,245 @@ object PhotoStampRenderer {
         canvas.drawCircle(tx, bounds.top + h * 0.78f, w * 0.13f, fill)
     }
 
+    /**
+     * Optimized gallery-photo save pipeline: decodes full-res photo, fetches/reuses
+     * the map thumbnail, and resolves weather in parallel, then renders in-place
+     * without duplicating the full-resolution bitmap.
+     */
+    suspend fun saveUriPhotoToGallery(
+        context: Context,
+        sourceUri: Uri,
+        metadata: PhotoStampMetadata,
+        config: StampConfig,
+        filePrefix: String = "GPS_STAMP_EDIT",
+        maxDim: Int = MAX_DIMENSION
+    ): Uri? {
+        return withContext(Dispatchers.IO) {
+            coroutineScope {
+                val bitmapDeferred = async {
+                    loadBitmapFromUri(context, sourceUri, maxDim = maxDim, mutable = true)
+                }
+                val mapThumbDeferred = async {
+                    if (config.applyVisualStamp && metadata.hasCoordinates) {
+                        val lat = metadata.latitude!!
+                        val lng = metadata.longitude!!
+                        MapTileFetcher.getCachedThumbnail(
+                            lat = lat,
+                            lng = lng,
+                            zoom = MapTileFetcher.DEFAULT_ZOOM,
+                            style = config.mapStyle
+                        ) ?: withTimeoutOrNull(4000L) {
+                            MapTileFetcher.fetchMapThumbnail(
+                                lat = lat,
+                                lng = lng,
+                                zoom = MapTileFetcher.DEFAULT_ZOOM,
+                                outputSizePx = MapTileFetcher.THUMBNAIL_OUTPUT_PX,
+                                style = config.mapStyle
+                            )
+                        }
+                    } else {
+                        null
+                    }
+                }
+                val weatherDeferred = async {
+                    if (config.showWeather && !metadata.weather.hasAnyData && metadata.hasCoordinates) {
+                        val lat = metadata.latitude!!
+                        val lng = metadata.longitude!!
+                        WeatherFetcher.getCachedWeather(lat, lng) ?: withTimeoutOrNull(2500L) {
+                            WeatherFetcher.fetchCurrentWeather(lat, lng)
+                        }
+                    } else {
+                        null
+                    }
+                }
+
+                val fullResBitmap = bitmapDeferred.await() ?: return@coroutineScope null
+                val mapThumb = mapThumbDeferred.await()
+                val fetchedWeather = weatherDeferred.await()
+                val enrichedMeta = if (fetchedWeather != null) {
+                    metadata.copy(weather = fetchedWeather)
+                } else {
+                    metadata
+                }
+
+                try {
+                    savePreparedPhotoToGallery(
+                        context = context,
+                        bitmap = fullResBitmap,
+                        metadata = enrichedMeta,
+                        config = config,
+                        mapThumb = mapThumb,
+                        filePrefix = filePrefix,
+                        mutateInPlace = true
+                    )
+                } finally {
+                    if (!fullResBitmap.isRecycled) {
+                        fullResBitmap.recycle()
+                    }
+                }
+            }
+        }
+    }
+
     suspend fun savePhotoToGallery(
         context: Context,
         bitmap: Bitmap,
         metadata: PhotoStampMetadata,
         config: StampConfig,
-        filePrefix: String = "GPS_STAMP"
+        filePrefix: String = "GPS_STAMP",
+        mutateInPlace: Boolean = false
     ): Uri? {
         return withContext(Dispatchers.IO) {
-            val tempFile = File(context.cacheDir, "temp_stamp_${System.currentTimeMillis()}.jpg")
-            try {
-                // Fetch real OpenStreetMap thumbnail centered on photo coordinates
-                val mapThumb = if (config.applyVisualStamp && metadata.hasCoordinates) {
-                    MapTileFetcher.fetchMapThumbnail(
-                        lat = metadata.latitude!!,
-                        lng = metadata.longitude!!,
-                        zoom = 16,
-                        outputSizePx = 384
-                    )
-                } else {
-                    null
+            coroutineScope {
+                val mapThumbDeferred = async {
+                    if (config.applyVisualStamp && metadata.hasCoordinates) {
+                        val lat = metadata.latitude!!
+                        val lng = metadata.longitude!!
+                        MapTileFetcher.getCachedThumbnail(
+                            lat = lat,
+                            lng = lng,
+                            zoom = MapTileFetcher.DEFAULT_ZOOM,
+                            style = config.mapStyle
+                        ) ?: withTimeoutOrNull(4000L) {
+                            MapTileFetcher.fetchMapThumbnail(
+                                lat = lat,
+                                lng = lng,
+                                zoom = MapTileFetcher.DEFAULT_ZOOM,
+                                outputSizePx = MapTileFetcher.THUMBNAIL_OUTPUT_PX,
+                                style = config.mapStyle
+                            )
+                        }
+                    } else {
+                        null
+                    }
                 }
 
-                // Auto-fetch weather if showWeather is enabled and weather isn't populated yet
-                val enrichedMeta = if (config.showWeather && !metadata.weather.hasAnyData && metadata.hasCoordinates) {
-                    val fetchedWeather = WeatherFetcher.fetchCurrentWeather(
-                        metadata.latitude!!,
-                        metadata.longitude!!
-                    )
-                    if (fetchedWeather != null) metadata.copy(weather = fetchedWeather) else metadata
+                val weatherDeferred = async {
+                    if (config.showWeather && !metadata.weather.hasAnyData && metadata.hasCoordinates) {
+                        val lat = metadata.latitude!!
+                        val lng = metadata.longitude!!
+                        WeatherFetcher.getCachedWeather(lat, lng) ?: withTimeoutOrNull(2500L) {
+                            WeatherFetcher.fetchCurrentWeather(lat, lng)
+                        }
+                    } else {
+                        null
+                    }
+                }
+
+                val mapThumb = mapThumbDeferred.await()
+                val fetchedWeather = weatherDeferred.await()
+                val enrichedMeta = if (fetchedWeather != null) {
+                    metadata.copy(weather = fetchedWeather)
                 } else {
                     metadata
                 }
 
-                val finalBitmap = renderStampedBitmap(bitmap, enrichedMeta, config, mapThumb)
-                FileOutputStream(tempFile).use { fos ->
-                    finalBitmap.compress(Bitmap.CompressFormat.JPEG, 94, fos)
+                savePreparedPhotoToGallery(
+                    context = context,
+                    bitmap = bitmap,
+                    metadata = enrichedMeta,
+                    config = config,
+                    mapThumb = mapThumb,
+                    filePrefix = filePrefix,
+                    mutateInPlace = mutateInPlace
+                )
+            }
+        }
+    }
+
+    private fun savePreparedPhotoToGallery(
+        context: Context,
+        bitmap: Bitmap,
+        metadata: PhotoStampMetadata,
+        config: StampConfig,
+        mapThumb: Bitmap?,
+        filePrefix: String,
+        mutateInPlace: Boolean
+    ): Uri? {
+        val tempFile = File(context.cacheDir, "temp_stamp_${System.currentTimeMillis()}.jpg")
+        return try {
+            val finalBitmap = renderStampedBitmap(
+                source = bitmap,
+                metadata = metadata,
+                config = config,
+                mapThumbnail = mapThumb,
+                mutateInPlace = mutateInPlace
+            )
+
+            val nameStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US)
+                .format(Date(metadata.timestampMillis))
+            val fileName = "${filePrefix}_${nameStamp}.jpg"
+
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
+                put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                put(MediaStore.Images.Media.DATE_TAKEN, metadata.timestampMillis)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    put(
+                        MediaStore.Images.Media.RELATIVE_PATH,
+                        "${Environment.DIRECTORY_PICTURES}/GPSPhotoStamp"
+                    )
+                    put(MediaStore.Images.Media.IS_PENDING, 1)
+                }
+            }
+
+            val resolver = context.contentResolver
+            val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            } else {
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+            }
+
+            if (!config.writeExifMetadata) {
+                // Fast path: stream JPEG directly into MediaStore without a temp file
+                val insertedUri = resolver.insert(collection, values) ?: return null
+                resolver.openOutputStream(insertedUri)?.use { out ->
+                    BufferedOutputStream(out, 65536).use { bos ->
+                        finalBitmap.compress(Bitmap.CompressFormat.JPEG, 92, bos)
+                        bos.flush()
+                    }
                 }
                 if (finalBitmap !== bitmap) {
                     finalBitmap.recycle()
                 }
-
-                if (config.writeExifMetadata) {
-                    ExifMetadataManager.writeMetadata(tempFile, enrichedMeta)
-                }
-
-                val nameStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US)
-                    .format(Date(enrichedMeta.timestampMillis))
-                val fileName = "${filePrefix}_${nameStamp}.jpg"
-
-                val values = ContentValues().apply {
-                    put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
-                    put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-                    put(MediaStore.Images.Media.DATE_TAKEN, enrichedMeta.timestampMillis)
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        put(
-                            MediaStore.Images.Media.RELATIVE_PATH,
-                            "${Environment.DIRECTORY_PICTURES}/GPSPhotoStamp"
-                        )
-                        put(MediaStore.Images.Media.IS_PENDING, 1)
-                    }
-                }
-
-                val resolver = context.contentResolver
-                val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-                } else {
-                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-                }
-
-                val insertedUri = resolver.insert(collection, values) ?: return@withContext null
-                resolver.openOutputStream(insertedUri)?.use { out ->
-                    FileInputStream(tempFile).use { input ->
-                        input.copyTo(out)
-                    }
-                }
-
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     val done = ContentValues().apply {
                         put(MediaStore.Images.Media.IS_PENDING, 0)
                     }
                     resolver.update(insertedUri, done, null, null)
                 }
-
-                insertedUri
-            } catch (_: Exception) {
-                null
-            } finally {
-                tempFile.delete()
+                return insertedUri
             }
+
+            BufferedOutputStream(FileOutputStream(tempFile), 65536).use { bos ->
+                finalBitmap.compress(Bitmap.CompressFormat.JPEG, 92, bos)
+                bos.flush()
+            }
+            if (finalBitmap !== bitmap) {
+                finalBitmap.recycle()
+            }
+
+            ExifMetadataManager.writeMetadata(tempFile, metadata)
+
+            val insertedUri = resolver.insert(collection, values) ?: return null
+            resolver.openOutputStream(insertedUri)?.use { out ->
+                BufferedInputStream(FileInputStream(tempFile), 65536).use { input ->
+                    input.copyTo(out, bufferSize = 65536)
+                }
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val done = ContentValues().apply {
+                    put(MediaStore.Images.Media.IS_PENDING, 0)
+                }
+                resolver.update(insertedUri, done, null, null)
+            }
+
+            insertedUri
+        } catch (_: Exception) {
+            null
+        } finally {
+            tempFile.delete()
         }
     }
 

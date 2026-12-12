@@ -5,8 +5,8 @@ import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,11 +30,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -44,6 +44,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -66,22 +68,29 @@ import com.gpsphotostamp.app.ui.theme.TextSecondary
 import com.gpsphotostamp.app.util.LocationTracker
 import com.gpsphotostamp.app.util.MapLayerStyle
 import com.gpsphotostamp.app.util.MapTileFetcher
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.ln
+import kotlin.math.pow
 import kotlin.math.roundToInt
+
+private const val LN2 = 0.6931471805599453
 
 /**
  * 100% Native Jetpack Compose interactive slippy tile map picker.
- * Zero WebView / external JS CDN dependencies — supports smooth drag panning,
- * tap-to-center pin placement, +/- zoom, Street/Satellite switching, and place search.
+ * Supports smooth 2-finger pinch-to-zoom (up to Z21 with overzoom), 1-finger pan,
+ * double-tap zoom, tap-to-center pin placement, +/- zoom, and non-cancelling tile loading.
  */
 @Composable
 fun InteractiveMapPickerDialog(
     initialLat: Double,
     initialLng: Double,
     strings: AppStrings,
+    initialStyle: MapLayerStyle = MapLayerStyle.STREET,
+    onStyleChanged: (MapLayerStyle) -> Unit = {},
     onDismiss: () -> Unit,
     onLocationPicked: (Double, Double) -> Unit
 ) {
@@ -90,35 +99,49 @@ fun InteractiveMapPickerDialog(
 
     var pickedLat by remember { mutableDoubleStateOf(initialLat) }
     var pickedLng by remember { mutableDoubleStateOf(initialLng) }
-    var zoom by remember { mutableIntStateOf(15) }
-    var mapStyle by remember { mutableStateOf(MapLayerStyle.STREET) }
+    var zoomFloat by remember { mutableDoubleStateOf(MapTileFetcher.DEFAULT_ZOOM.toDouble()) }
+    var mapStyle by remember { mutableStateOf(initialStyle) }
 
     var mapWidthPx by remember { mutableIntStateOf(0) }
     var mapHeightPx by remember { mutableIntStateOf(0) }
 
     var searchText by remember { mutableStateOf("") }
     var isSearching by remember { mutableStateOf(false) }
-    var isLoadingTiles by remember { mutableStateOf(true) }
-    var anyTileLoaded by remember { mutableStateOf(false) }
+    var isLoadingTiles by remember { mutableStateOf(false) }
 
-    // Loaded tiles keyed by "style/z/x/y"
-    val loadedTiles = remember { mutableStateMapOf<String, Bitmap>() }
+    // Cached Compose ImageBitmaps keyed by "style/z/x/y" + version counter to trigger Canvas redraws only
+    val loadedTiles = remember { HashMap<String, ImageBitmap>() }
+    val fallbackImageCache = remember { HashMap<Bitmap, ImageBitmap>() }
+    val activeTileJobs = remember { HashMap<String, Job>() }
+    var tileVersion by remember { mutableIntStateOf(0) }
 
-    // Compute visible tile coordinates whenever viewport, center, zoom, or style changes
-    val (centerWorldX, centerWorldY) = MapTileFetcher.latLngToWorldPx(pickedLat, pickedLng, zoom)
-    val tileSize = MapTileFetcher.TILE_SIZE
+    DisposableEffect(Unit) {
+        onDispose {
+            activeTileJobs.values.forEach { it.cancel() }
+            activeTileJobs.clear()
+        }
+    }
 
-    val visibleTiles = remember(centerWorldX, centerWorldY, mapWidthPx, mapHeightPx, zoom, mapStyle) {
+    // Integer tile zoom capped to the provider's max native zoom; higher zoomFloat smoothly overzooms
+    val maxNativeZoom = MapTileFetcher.maxNativeZoom(mapStyle)
+    val tileZoom = floor(zoomFloat).toInt().coerceIn(3, maxNativeZoom)
+    val tileScale = 2.0.pow(zoomFloat - tileZoom)
+    val displayTileSize = MapTileFetcher.TILE_SIZE * tileScale
+
+    // Compute world position at continuous zoomFloat
+    val (centerWorldX, centerWorldY) = MapTileFetcher.latLngToWorldPx(pickedLat, pickedLng, zoomFloat)
+
+    val visibleTiles = remember(centerWorldX, centerWorldY, mapWidthPx, mapHeightPx, tileZoom, displayTileSize, mapStyle) {
         if (mapWidthPx <= 0 || mapHeightPx <= 0) {
             emptyList()
         } else {
             val halfW = mapWidthPx / 2.0
             val halfH = mapHeightPx / 2.0
-            val minTileX = floor((centerWorldX - halfW) / tileSize).toInt()
-            val maxTileX = ceil((centerWorldX + halfW) / tileSize).toInt()
-            val minTileY = floor((centerWorldY - halfH) / tileSize).toInt()
-            val maxTileY = ceil((centerWorldY + halfH) / tileSize).toInt()
-            val maxIndex = 1 shl zoom
+            val minTileX = floor((centerWorldX - halfW) / displayTileSize).toInt()
+            val maxTileX = ceil((centerWorldX + halfW) / displayTileSize).toInt()
+            val minTileY = floor((centerWorldY - halfH) / displayTileSize).toInt()
+            val maxTileY = ceil((centerWorldY + halfH) / displayTileSize).toInt()
+            val maxIndex = 1 shl tileZoom
 
             buildList {
                 for (ty in minTileY..maxTileY) {
@@ -132,36 +155,70 @@ fun InteractiveMapPickerDialog(
         }
     }
 
-    // Fetch missing tiles in parallel whenever visible tile list updates
-    LaunchedEffect(visibleTiles, zoom, mapStyle) {
+    val visibleTileKeys = remember(visibleTiles, tileZoom, mapStyle) {
+        visibleTiles.mapTo(HashSet(visibleTiles.size * 2)) { (_, ty, wrappedX) ->
+            "${mapStyle.name}/$tileZoom/$wrappedX/$ty"
+        }
+    }
+
+    // Fetch missing tiles WITHOUT cancelling still-visible in-flight tiles during pan/pinch
+    LaunchedEffect(visibleTileKeys) {
         if (visibleTiles.isEmpty()) return@LaunchedEffect
-        var pending = 0
-        for ((_, ty, wrappedX) in visibleTiles) {
-            val key = "${mapStyle.name}/$zoom/$wrappedX/$ty"
-            if (loadedTiles.containsKey(key)) {
-                anyTileLoaded = true
-                continue
+
+        // Cancel only jobs for tiles that scrolled out of the current viewport
+        val staleIter = activeTileJobs.entries.iterator()
+        while (staleIter.hasNext()) {
+            val entry = staleIter.next()
+            if (entry.key !in visibleTileKeys) {
+                entry.value.cancel()
+                staleIter.remove()
             }
-            val cached = MapTileFetcher.getCachedTile(zoom, wrappedX, ty, mapStyle)
-            if (cached != null) {
-                loadedTiles[key] = cached
-                anyTileLoaded = true
-                continue
-            }
-            pending++
-            launch {
-                val bmp = MapTileFetcher.fetchTile(zoom, wrappedX, ty, mapStyle)
-                if (bmp != null) {
-                    loadedTiles[key] = bmp
-                    anyTileLoaded = true
-                }
-                pending--
-                if (pending <= 0) {
-                    isLoadingTiles = false
+        }
+
+        // Keep loadedTiles bounded so memory stays light during long panning sessions
+        if (loadedTiles.size > 180) {
+            val iter = loadedTiles.entries.iterator()
+            var removed = 0
+            while (iter.hasNext() && removed < 60) {
+                val entry = iter.next()
+                if (entry.key !in visibleTileKeys) {
+                    iter.remove()
+                    removed++
                 }
             }
         }
-        isLoadingTiles = pending > 0
+
+        var immediateHits = 0
+        for ((_, ty, wrappedX) in visibleTiles) {
+            val key = "${mapStyle.name}/$tileZoom/$wrappedX/$ty"
+            if (loadedTiles.containsKey(key) || activeTileJobs.containsKey(key)) {
+                continue
+            }
+            val cached = MapTileFetcher.getCachedTile(tileZoom, wrappedX, ty, mapStyle)
+            if (cached != null) {
+                loadedTiles[key] = cached.asImageBitmap()
+                immediateHits++
+                continue
+            }
+
+            val reqZoom = tileZoom
+            val reqStyle = mapStyle
+            val job = scope.launch {
+                val bmp = MapTileFetcher.fetchTile(reqZoom, wrappedX, ty, reqStyle)
+                if (bmp != null && !bmp.isRecycled) {
+                    loadedTiles[key] = bmp.asImageBitmap()
+                    tileVersion++
+                }
+                activeTileJobs.remove(key)
+                isLoadingTiles = activeTileJobs.isNotEmpty()
+            }
+            activeTileJobs[key] = job
+        }
+
+        if (immediateHits > 0) {
+            tileVersion++
+        }
+        isLoadingTiles = activeTileJobs.isNotEmpty()
     }
 
     Dialog(
@@ -211,7 +268,7 @@ fun InteractiveMapPickerDialog(
                                 if (res != null) {
                                     pickedLat = res.first
                                     pickedLng = res.second
-                                    zoom = 16
+                                    zoomFloat = MapTileFetcher.DEFAULT_ZOOM.toDouble()
                                 } else {
                                     Toast.makeText(context, strings.placeNotFound, Toast.LENGTH_SHORT).show()
                                 }
@@ -232,10 +289,10 @@ fun InteractiveMapPickerDialog(
                 Text(
                     text = String.format(
                         Locale.US,
-                        "Lat: %.7f  |  Long: %.7f  (Z%d)",
+                        "Lat: %.7f  |  Long: %.7f  (Z%.1f)",
                         pickedLat,
                         pickedLng,
-                        zoom
+                        zoomFloat
                     ),
                     color = SkyAccent,
                     fontSize = 12.sp,
@@ -248,7 +305,7 @@ fun InteractiveMapPickerDialog(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Interactive Native Slippy Map Canvas
+                // Interactive Native Slippy Map Canvas with 2-finger pinch-to-zoom, 1-finger pan, tap & double-tap
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -259,39 +316,78 @@ fun InteractiveMapPickerDialog(
                             mapWidthPx = size.width
                             mapHeightPx = size.height
                         }
-                        .pointerInput(zoom) {
-                            detectDragGestures { change, dragAmount ->
-                                change.consume()
-                                val (wx, wy) = MapTileFetcher.latLngToWorldPx(pickedLat, pickedLng, zoom)
-                                val (newLat, newLng) = MapTileFetcher.worldPxToLatLng(
-                                    wx - dragAmount.x,
-                                    wy - dragAmount.y,
-                                    zoom
+                        .pointerInput(Unit) {
+                            detectTransformGestures { centroid, pan, gestureZoom, _ ->
+                                if (mapWidthPx <= 0 || mapHeightPx <= 0) return@detectTransformGestures
+                                val oldZoom = zoomFloat
+                                val zoomDelta = if (gestureZoom > 0f && gestureZoom != 1f) {
+                                    ln(gestureZoom.toDouble()) / LN2
+                                } else {
+                                    0.0
+                                }
+                                val newZoom = (oldZoom + zoomDelta).coerceIn(
+                                    MapTileFetcher.MIN_DISPLAY_ZOOM,
+                                    MapTileFetcher.MAX_DISPLAY_ZOOM
                                 )
+                                val actualScale = 2.0.pow(newZoom - oldZoom)
+                                val halfW = mapWidthPx / 2.0
+                                val halfH = mapHeightPx / 2.0
+                                val dx = centroid.x - halfW
+                                val dy = centroid.y - halfH
+
+                                val (cx, cy) = MapTileFetcher.latLngToWorldPx(pickedLat, pickedLng, oldZoom)
+                                val newCx = (cx + dx - pan.x) * actualScale - dx
+                                val newCy = (cy + dy - pan.y) * actualScale - dy
+                                val (newLat, newLng) = MapTileFetcher.worldPxToLatLng(newCx, newCy, newZoom)
+
+                                zoomFloat = newZoom
                                 pickedLat = newLat
                                 pickedLng = newLng
                             }
                         }
-                        .pointerInput(zoom, mapWidthPx, mapHeightPx) {
-                            detectTapGestures { offset ->
-                                if (mapWidthPx > 0 && mapHeightPx > 0) {
-                                    val dx = offset.x - (mapWidthPx / 2f)
-                                    val dy = offset.y - (mapHeightPx / 2f)
-                                    val (wx, wy) = MapTileFetcher.latLngToWorldPx(pickedLat, pickedLng, zoom)
-                                    val (newLat, newLng) = MapTileFetcher.worldPxToLatLng(
-                                        wx + dx,
-                                        wy + dy,
-                                        zoom
-                                    )
-                                    pickedLat = newLat
-                                    pickedLng = newLng
+                        .pointerInput(Unit) {
+                            detectTapGestures(
+                                onTap = { offset ->
+                                    if (mapWidthPx > 0 && mapHeightPx > 0) {
+                                        val dx = offset.x - (mapWidthPx / 2.0)
+                                        val dy = offset.y - (mapHeightPx / 2.0)
+                                        val (wx, wy) = MapTileFetcher.latLngToWorldPx(pickedLat, pickedLng, zoomFloat)
+                                        val (newLat, newLng) = MapTileFetcher.worldPxToLatLng(
+                                            wx + dx,
+                                            wy + dy,
+                                            zoomFloat
+                                        )
+                                        pickedLat = newLat
+                                        pickedLng = newLng
+                                    }
+                                },
+                                onDoubleTap = { offset ->
+                                    if (mapWidthPx > 0 && mapHeightPx > 0) {
+                                        val oldZoom = zoomFloat
+                                        val newZoom = (oldZoom + 1.0).coerceAtMost(MapTileFetcher.MAX_DISPLAY_ZOOM)
+                                        val dx = offset.x - (mapWidthPx / 2.0)
+                                        val dy = offset.y - (mapHeightPx / 2.0)
+                                        val (wx, wy) = MapTileFetcher.latLngToWorldPx(pickedLat, pickedLng, oldZoom)
+                                        val (tapLat, tapLng) = MapTileFetcher.worldPxToLatLng(
+                                            wx + dx,
+                                            wy + dy,
+                                            oldZoom
+                                        )
+                                        zoomFloat = newZoom
+                                        pickedLat = tapLat
+                                        pickedLng = tapLng
+                                    }
                                 }
-                            }
+                            )
                         }
                 ) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
-                        val halfW = size.width / 2f
-                        val halfH = size.height / 2f
+                        // Read version counter so arriving tiles trigger Canvas invalidation cleanly
+                        @Suppress("UNUSED_VARIABLE")
+                        val renderTick = tileVersion
+
+                        val halfW = size.width / 2.0
+                        val halfH = size.height / 2.0
 
                         // Subtle map grid background before tiles finish loading
                         drawRect(Color(0xFFE5ECF2))
@@ -307,24 +403,47 @@ fun InteractiveMapPickerDialog(
                             gy += gridStep
                         }
 
-                        // Draw visible fetched tiles at exact pixel positions
+                        // Draw visible fetched tiles (smoothly scaled for fractional zoom / overzoom)
+                        val filterQuality = if (tileScale > 1.01) FilterQuality.Medium else FilterQuality.Low
                         for ((tx, ty, wrappedX) in visibleTiles) {
-                            val key = "${mapStyle.name}/$zoom/$wrappedX/$ty"
-                            val bmp = loadedTiles[key]
-                            if (bmp != null && !bmp.isRecycled) {
-                                val screenX = (tx * tileSize - centerWorldX + halfW).roundToInt()
-                                val screenY = (ty * tileSize - centerWorldY + halfH).roundToInt()
+                            val key = "${mapStyle.name}/$tileZoom/$wrappedX/$ty"
+                            val screenX = (tx * displayTileSize - centerWorldX + halfW).roundToInt()
+                            val screenY = (ty * displayTileSize - centerWorldY + halfH).roundToInt()
+                            val nextX = ((tx + 1) * displayTileSize - centerWorldX + halfW).roundToInt()
+                            val nextY = ((ty + 1) * displayTileSize - centerWorldY + halfH).roundToInt()
+                            val dstW = (nextX - screenX).coerceAtLeast(1)
+                            val dstH = (nextY - screenY).coerceAtLeast(1)
+
+                            val img = loadedTiles[key]
+                            if (img != null) {
                                 drawImage(
-                                    image = bmp.asImageBitmap(),
+                                    image = img,
                                     dstOffset = IntOffset(screenX, screenY),
-                                    dstSize = IntSize(tileSize + 1, tileSize + 1)
+                                    dstSize = IntSize(dstW, dstH),
+                                    filterQuality = filterQuality
                                 )
+                            } else {
+                                val fallback = MapTileFetcher.findFallbackTile(tileZoom, wrappedX, ty, mapStyle)
+                                if (fallback != null && !fallback.bitmap.isRecycled) {
+                                    val fbImg = fallbackImageCache.getOrPut(fallback.bitmap) {
+                                        if (fallbackImageCache.size > 48) fallbackImageCache.clear()
+                                        fallback.bitmap.asImageBitmap()
+                                    }
+                                    drawImage(
+                                        image = fbImg,
+                                        srcOffset = IntOffset(fallback.srcRect.left, fallback.srcRect.top),
+                                        srcSize = IntSize(fallback.srcRect.width(), fallback.srcRect.height()),
+                                        dstOffset = IntOffset(screenX, screenY),
+                                        dstSize = IntSize(dstW, dstH),
+                                        filterQuality = FilterQuality.Medium
+                                    )
+                                }
                             }
                         }
 
                         // Draw center golden halo + black-amber pin
-                        val cx = halfW
-                        val cy = halfH
+                        val cx = size.width / 2f
+                        val cy = size.height / 2f
                         val haloR = 24f
                         drawCircle(color = Color(0x73FBBF24), radius = haloR, center = Offset(cx, cy))
                         drawCircle(
@@ -379,25 +498,31 @@ fun InteractiveMapPickerDialog(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(if (selected) SkyAccent else Color.Transparent)
-                                    .clickable { mapStyle = styleOption }
+                                    .clickable {
+                                        if (mapStyle != styleOption) {
+                                            mapStyle = styleOption
+                                            fallbackImageCache.clear()
+                                            onStyleChanged(styleOption)
+                                        }
+                                    }
                                     .padding(horizontal = 8.dp, vertical = 4.dp)
                             )
                         }
                     }
 
-                    // Loading spinner badge
-                    if (isLoadingTiles && !anyTileLoaded) {
+                    // Subtle loading spinner badge while any visible tile is still loading
+                    if (isLoadingTiles) {
                         CircularProgressIndicator(
                             color = SkyAccent,
-                            strokeWidth = 3.dp,
+                            strokeWidth = 2.5.dp,
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
                                 .padding(10.dp)
-                                .size(22.dp)
+                                .size(20.dp)
                         )
                     }
 
-                    // Bottom-right Zoom +/- buttons
+                    // Bottom-right Zoom +/- buttons (up to Z21)
                     Column(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
@@ -409,7 +534,10 @@ fun InteractiveMapPickerDialog(
                                 .size(38.dp)
                                 .clip(CircleShape)
                                 .background(Color(0xDD0B1320))
-                                .clickable { zoom = (zoom + 1).coerceAtMost(18) },
+                                .clickable {
+                                    zoomFloat = (floor(zoomFloat) + 1.0)
+                                        .coerceAtMost(MapTileFetcher.MAX_DISPLAY_ZOOM)
+                                },
                             contentAlignment = Alignment.Center
                         ) {
                             Text("+", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -419,7 +547,10 @@ fun InteractiveMapPickerDialog(
                                 .size(38.dp)
                                 .clip(CircleShape)
                                 .background(Color(0xDD0B1320))
-                                .clickable { zoom = (zoom - 1).coerceAtLeast(3) },
+                                .clickable {
+                                    zoomFloat = (ceil(zoomFloat) - 1.0)
+                                        .coerceAtLeast(MapTileFetcher.MIN_DISPLAY_ZOOM)
+                                },
                             contentAlignment = Alignment.Center
                         ) {
                             Text("−", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)

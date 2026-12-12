@@ -1,6 +1,7 @@
 package com.gpsphotostamp.app.model
 
 import android.net.Uri
+import com.gpsphotostamp.app.util.MapLayerStyle
 
 enum class StampPosition {
     BOTTOM,
@@ -61,7 +62,8 @@ data class StampConfig(
     val showWeather: Boolean = true,
     val showNote: Boolean = true,
     val applyVisualStamp: Boolean = true,
-    val writeExifMetadata: Boolean = true
+    val writeExifMetadata: Boolean = true,
+    val mapStyle: MapLayerStyle = MapLayerStyle.STREET
 )
 
 data class PhotoStampMetadata(

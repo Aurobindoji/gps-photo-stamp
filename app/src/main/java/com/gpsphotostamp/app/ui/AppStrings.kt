@@ -79,7 +79,21 @@ data class AppStrings(
     val flashOff: String,
     val customOverrideTitle: String,
     val applyBtn: String,
-    val cancelBtn: String
+    val cancelBtn: String,
+    val updateBtn: String,
+    val updateDialogTitle: String,
+    val currentVersionLabel: String,
+    val checkingUpdate: String,
+    val updateAvailableTitle: String,
+    val upToDateMessage: String,
+    val updateCheckFailed: String,
+    val checkUpdateBtn: String,
+    val downloadInstallBtn: String,
+    val downloadingUpdate: String,
+    val installUpdateBtn: String,
+    val installPermPrompt: String,
+    val updateDownloadFailed: String,
+    val openGithubRelease: String
 )
 
 val HindiStrings = AppStrings(
@@ -152,7 +166,7 @@ val HindiStrings = AppStrings(
     deleteBtn = "हटाएं",
     closeBtn = "बंद करें",
     confirmMapLocation = "यह लोकेशन चुनें",
-    mapTapInstruction = "मैप को ड्रैग करें या कहीं भी टैप करके पिन सेट करें",
+    mapTapInstruction = "मैप को ड्रैग या 2 उंगलियों से पिंच-ज़ूम करें, या टैप करके पिन सेट करें",
     mapDialogTitle = "मैप पर लोकेशन चुनें",
     refreshBtn = "रिफ्रेश",
     photoDetails = "फोटो विवरण (EXIF)",
@@ -161,7 +175,21 @@ val HindiStrings = AppStrings(
     flashOff = "ऑफ",
     customOverrideTitle = "कैमरा लोकेशन और समय एडिट करें",
     applyBtn = "लागू करें",
-    cancelBtn = "रद्द करें"
+    cancelBtn = "रद्द करें",
+    updateBtn = "अपडेट",
+    updateDialogTitle = "ऐप अपडेट (GitHub)",
+    currentVersionLabel = "वर्तमान वर्ज़न",
+    checkingUpdate = "GitHub पर नया अपडेट जांचा जा रहा है...",
+    updateAvailableTitle = "नया वर्ज़न उपलब्ध है",
+    upToDateMessage = "आप पहले से ही नवीनतम वर्ज़न इस्तेमाल कर रहे हैं!",
+    updateCheckFailed = "अपडेट जांचने में समस्या आई, कृपया इंटरनेट जांचें",
+    checkUpdateBtn = "अपडेट जांचें",
+    downloadInstallBtn = "डाउनलोड और इंस्टॉल करें",
+    downloadingUpdate = "डाउनलोड हो रहा है...",
+    installUpdateBtn = "इंस्टॉल करें",
+    installPermPrompt = "कृपया 'Allow from this source' चालू करें और फिर इंस्टॉल पर टैप करें",
+    updateDownloadFailed = "APK डाउनलोड नहीं हो सका, GitHub पेज से डाउनलोड करें",
+    openGithubRelease = "GitHub पर खोलें"
 )
 
 val EnglishStrings = AppStrings(
@@ -234,7 +262,7 @@ val EnglishStrings = AppStrings(
     deleteBtn = "Delete",
     closeBtn = "Close",
     confirmMapLocation = "Use This Location",
-    mapTapInstruction = "Drag the map or tap anywhere to place the GPS pin",
+    mapTapInstruction = "Drag, pinch with 2 fingers to zoom, or tap anywhere to place the GPS pin",
     mapDialogTitle = "Pick Location on Map",
     refreshBtn = "Refresh",
     photoDetails = "Photo EXIF Details",
@@ -243,5 +271,19 @@ val EnglishStrings = AppStrings(
     flashOff = "Off",
     customOverrideTitle = "Edit Camera Location & Time",
     applyBtn = "Apply",
-    cancelBtn = "Cancel"
+    cancelBtn = "Cancel",
+    updateBtn = "Update",
+    updateDialogTitle = "App Update (GitHub)",
+    currentVersionLabel = "Current Version",
+    checkingUpdate = "Checking GitHub for updates...",
+    updateAvailableTitle = "New Version Available",
+    upToDateMessage = "You are already on the latest version!",
+    updateCheckFailed = "Could not check for updates. Check your internet connection.",
+    checkUpdateBtn = "Check for Updates",
+    downloadInstallBtn = "Download & Install APK",
+    downloadingUpdate = "Downloading...",
+    installUpdateBtn = "Install Update",
+    installPermPrompt = "Please enable 'Allow from this source' and tap Install again",
+    updateDownloadFailed = "APK download failed. Try opening GitHub Releases.",
+    openGithubRelease = "Open on GitHub"
 )

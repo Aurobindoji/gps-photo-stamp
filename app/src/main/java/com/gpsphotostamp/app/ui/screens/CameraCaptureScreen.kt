@@ -75,6 +75,7 @@ import com.gpsphotostamp.app.ui.theme.TextPrimary
 import com.gpsphotostamp.app.ui.theme.TextSecondary
 import com.gpsphotostamp.app.util.GeoFormatUtils
 import com.gpsphotostamp.app.util.LocationTracker
+import com.gpsphotostamp.app.util.MapLayerStyle
 import com.gpsphotostamp.app.util.PhotoStampRenderer
 import com.gpsphotostamp.app.util.WeatherFetcher
 import kotlinx.coroutines.delay
@@ -91,6 +92,7 @@ fun CameraCaptureScreen(
     strings: AppStrings,
     onRequestPermissions: () -> Unit,
     onOpenStampConfig: () -> Unit,
+    onMapStyleChanged: (MapLayerStyle) -> Unit = {},
     onPhotoSaved: () -> Unit
 ) {
     val context = LocalContext.current
@@ -361,7 +363,8 @@ fun CameraCaptureScreen(
                                     val bmp = PhotoStampRenderer.decodeJpegBytes(
                                         bytes = bytes,
                                         rotationDegrees = rotation,
-                                        mirrorHorizontal = isFront
+                                        mirrorHorizontal = isFront,
+                                        mutable = true
                                     )
                                     val savedUri = if (bmp != null) {
                                         val uri = PhotoStampRenderer.savePhotoToGallery(
@@ -369,9 +372,10 @@ fun CameraCaptureScreen(
                                             bitmap = bmp,
                                             metadata = snapshotMetadata,
                                             config = snapshotConfig,
-                                            filePrefix = "GPS_STAMP_CAM"
+                                            filePrefix = "GPS_STAMP_CAM",
+                                            mutateInPlace = true
                                         )
-                                        bmp.recycle()
+                                        if (!bmp.isRecycled) bmp.recycle()
                                         uri
                                     } else {
                                         null
@@ -430,6 +434,8 @@ fun CameraCaptureScreen(
     if (showOverrideDialog) {
         CameraOverrideDialog(
             currentMetadata = effectiveMetadata,
+            currentMapStyle = stampConfig.mapStyle,
+            onMapStyleChanged = onMapStyleChanged,
             strings = strings,
             onDismiss = { showOverrideDialog = false },
             onResetToLive = {
@@ -458,6 +464,8 @@ fun CameraCaptureScreen(
 @Composable
 private fun CameraOverrideDialog(
     currentMetadata: PhotoStampMetadata,
+    currentMapStyle: MapLayerStyle,
+    onMapStyleChanged: (MapLayerStyle) -> Unit,
     strings: AppStrings,
     onDismiss: () -> Unit,
     onResetToLive: () -> Unit,
@@ -644,6 +652,8 @@ private fun CameraOverrideDialog(
             initialLat = initLat,
             initialLng = initLng,
             strings = strings,
+            initialStyle = currentMapStyle,
+            onStyleChanged = onMapStyleChanged,
             onDismiss = { showMap = false },
             onLocationPicked = { lat, lng ->
                 latText = String.format(Locale.US, "%.6f", lat)

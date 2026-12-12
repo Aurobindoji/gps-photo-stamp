@@ -1,6 +1,8 @@
 package com.gpsphotostamp.app
 
+import com.gpsphotostamp.app.util.AppUpdater
 import com.gpsphotostamp.app.util.GeoFormatUtils
+import com.gpsphotostamp.app.util.MapLayerStyle
 import com.gpsphotostamp.app.util.MapTileFetcher
 import com.gpsphotostamp.app.util.PlusCodeUtils
 import org.junit.Assert.assertEquals
@@ -84,5 +86,55 @@ class GeoFormatUtilsTest {
         val (outLat, outLng) = MapTileFetcher.worldPxToLatLng(px, py, zoom)
         assertEquals(lat, outLat, 0.00001)
         assertEquals(lng, outLng, 0.00001)
+    }
+
+    @Test
+    fun thumbnailTileRangeFetchesMinimalOverlappingTiles() {
+        val range = MapTileFetcher.computeThumbnailTileRange(25.3861345, 83.0084178, 16)
+        val cols = range.maxTileX - range.minTileX + 1
+        val rows = range.maxTileY - range.minTileY + 1
+        assertTrue("Expected 2..3 cols, got $cols", cols in 2..3)
+        assertTrue("Expected 2..3 rows, got $rows", rows in 2..3)
+        assertTrue("Expected minimal tile count <= 9, got ${cols * rows}", cols * rows <= 9)
+    }
+
+    @Test
+    fun tileCandidateUrlsAvoidSlowOsmFranceAndCoverAllStyles() {
+        for (style in MapLayerStyle.entries) {
+            val urls = MapTileFetcher.buildCandidateUrls(16, 47881, 28219, style)
+            assertTrue("Expected candidate URLs for $style", urls.size >= 2)
+            assertTrue(
+                "Candidate URLs for $style should not rely on timed-out openstreetmap.fr",
+                urls.none { it.contains("openstreetmap.fr") }
+            )
+            assertTrue(
+                "Candidate URLs for $style should not rely on API-key-gated cartocdn.com",
+                urls.none { it.contains("cartocdn.com") }
+            )
+        }
+    }
+
+    @Test
+    fun fractionalZoomProjectionRoundTrip() {
+        val lat = 25.3861345
+        val lng = 83.0084178
+        val zoom = 19.75
+        val (px, py) = MapTileFetcher.latLngToWorldPx(lat, lng, zoom)
+        val (outLat, outLng) = MapTileFetcher.worldPxToLatLng(px, py, zoom)
+        assertEquals(lat, outLat, 0.00001)
+        assertEquals(lng, outLng, 0.00001)
+        assertTrue(MapTileFetcher.MAX_DISPLAY_ZOOM >= 21.0)
+        assertEquals(19, MapTileFetcher.maxNativeZoom(MapLayerStyle.SATELLITE))
+        assertEquals(19, MapTileFetcher.maxNativeZoom(MapLayerStyle.STREET))
+        assertEquals(17, MapTileFetcher.maxNativeZoom(MapLayerStyle.ROAD))
+    }
+
+    @Test
+    fun appUpdaterSemanticVersionComparison() {
+        assertTrue(AppUpdater.compareVersions("1.0.3", "1.0.2") > 0)
+        assertTrue(AppUpdater.compareVersions("v1.0.10", "1.0.9") > 0)
+        assertTrue(AppUpdater.compareVersions("2.0", "1.9.9") > 0)
+        assertEquals(0, AppUpdater.compareVersions("v1.0.3", "1.0.3"))
+        assertTrue(AppUpdater.compareVersions("1.0.2", "1.0.3") < 0)
     }
 }

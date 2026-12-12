@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
@@ -54,17 +55,22 @@ import androidx.core.content.ContextCompat
 import com.gpsphotostamp.app.model.StampConfig
 import com.gpsphotostamp.app.ui.EnglishStrings
 import com.gpsphotostamp.app.ui.HindiStrings
+import com.gpsphotostamp.app.ui.components.AppUpdateDialog
 import com.gpsphotostamp.app.ui.components.StampConfigDialog
 import com.gpsphotostamp.app.ui.screens.CameraCaptureScreen
 import com.gpsphotostamp.app.ui.screens.PhotoEditorScreen
 import com.gpsphotostamp.app.ui.screens.SavedGalleryScreen
+import com.gpsphotostamp.app.ui.theme.EmeraldOk
 import com.gpsphotostamp.app.ui.theme.GpsPhotoTheme
 import com.gpsphotostamp.app.ui.theme.MidnightBg
 import com.gpsphotostamp.app.ui.theme.SkyAccent
 import com.gpsphotostamp.app.ui.theme.SurfaceCard
 import com.gpsphotostamp.app.ui.theme.SurfaceDark
 import com.gpsphotostamp.app.ui.theme.TextPrimary
+import com.gpsphotostamp.app.util.AppUpdater
 import com.gpsphotostamp.app.util.LocationTracker
+import com.gpsphotostamp.app.util.MapTileFetcher
+import com.gpsphotostamp.app.util.UpdateCheckResult
 
 class MainActivity : ComponentActivity() {
 
@@ -72,6 +78,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        MapTileFetcher.initDiskCache(applicationContext)
         locationTracker = LocationTracker(applicationContext)
 
         setContent {
@@ -105,8 +112,19 @@ private fun GpsPhotoAppRoot(locationTracker: LocationTracker) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var stampConfig by remember { mutableStateOf(StampConfig()) }
     var showStampConfigDialog by remember { mutableStateOf(false) }
+    var showUpdateDialog by remember { mutableStateOf(false) }
+    var latestUpdateResult by remember { mutableStateOf<UpdateCheckResult?>(null) }
     var galleryRefreshCounter by remember { mutableIntStateOf(0) }
     var pendingEditorUri by remember { mutableStateOf<Uri?>(null) }
+    val currentVersion = BuildConfig.VERSION_NAME
+
+    // Silently check GitHub Releases once on startup to show an update badge if newer exists
+    LaunchedEffect(Unit) {
+        val result = AppUpdater.checkForUpdate(currentVersion)
+        if (result is UpdateCheckResult.UpdateAvailable) {
+            latestUpdateResult = result
+        }
+    }
 
     var hasCameraPermission by remember {
         mutableStateOf(
@@ -185,23 +203,51 @@ private fun GpsPhotoAppRoot(locationTracker: LocationTracker) {
                         Text(
                             text = strings.appTitle,
                             color = TextPrimary,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
                         )
                     }
                 },
                 actions = {
+                    val hasUpdate = latestUpdateResult is UpdateCheckResult.UpdateAvailable
+                    // 1-tap GitHub Update button with live badge when a new version is available
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (hasUpdate) Color(0x3322C55E) else SurfaceCard)
+                            .clickable { showUpdateDialog = true }
+                            .padding(horizontal = 8.dp, vertical = 5.dp)
+                    ) {
+                        if (hasUpdate) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(EmeraldOk)
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                        }
+                        Text(
+                            text = strings.updateBtn,
+                            color = if (hasUpdate) EmeraldOk else TextPrimary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(6.dp))
                     // Instant Hindi / English toggle
                     Text(
                         text = if (isHindi) "EN" else "हिन्दी",
                         color = SkyAccent,
-                        fontSize = 12.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
                             .clip(RoundedCornerShape(14.dp))
                             .background(SurfaceCard)
                             .clickable { isHindi = !isHindi }
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                            .padding(horizontal = 9.dp, vertical = 5.dp)
                     )
                     IconButton(onClick = { showStampConfigDialog = true }) {
                         Icon(
@@ -254,6 +300,7 @@ private fun GpsPhotoAppRoot(locationTracker: LocationTracker) {
                     strings = strings,
                     onRequestPermissions = { permissionLauncher.launch(requiredPermissions) },
                     onOpenStampConfig = { showStampConfigDialog = true },
+                    onMapStyleChanged = { stampConfig = stampConfig.copy(mapStyle = it) },
                     onPhotoSaved = { galleryRefreshCounter++ }
                 )
                 1 -> PhotoEditorScreen(
@@ -263,6 +310,7 @@ private fun GpsPhotoAppRoot(locationTracker: LocationTracker) {
                     stampConfig = stampConfig,
                     strings = strings,
                     onOpenStampConfig = { showStampConfigDialog = true },
+                    onMapStyleChanged = { stampConfig = stampConfig.copy(mapStyle = it) },
                     onPhotoSaved = { galleryRefreshCounter++ }
                 )
                 2 -> SavedGalleryScreen(
@@ -281,8 +329,23 @@ private fun GpsPhotoAppRoot(locationTracker: LocationTracker) {
         StampConfigDialog(
             config = stampConfig,
             strings = strings,
+            currentVersion = currentVersion,
             onConfigChange = { stampConfig = it },
+            onCheckUpdate = {
+                showStampConfigDialog = false
+                showUpdateDialog = true
+            },
             onDismiss = { showStampConfigDialog = false }
+        )
+    }
+
+    if (showUpdateDialog) {
+        AppUpdateDialog(
+            currentVersion = currentVersion,
+            initialResult = latestUpdateResult,
+            strings = strings,
+            onResultUpdated = { latestUpdateResult = it },
+            onDismiss = { showUpdateDialog = false }
         )
     }
 }

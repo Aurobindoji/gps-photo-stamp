@@ -76,9 +76,15 @@ import com.gpsphotostamp.app.ui.theme.TextSecondary
 import com.gpsphotostamp.app.util.ExifMetadataManager
 import com.gpsphotostamp.app.util.GeoFormatUtils
 import com.gpsphotostamp.app.util.LocationTracker
+import com.gpsphotostamp.app.util.MapLayerStyle
+import com.gpsphotostamp.app.util.MapTileFetcher
 import com.gpsphotostamp.app.util.PhotoStampRenderer
 import com.gpsphotostamp.app.util.WeatherFetcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Calendar
 import java.util.Locale
 
@@ -90,6 +96,7 @@ fun PhotoEditorScreen(
     stampConfig: StampConfig,
     strings: AppStrings,
     onOpenStampConfig: () -> Unit,
+    onMapStyleChanged: (MapLayerStyle) -> Unit = {},
     onPhotoSaved: () -> Unit
 ) {
     val context = LocalContext.current
@@ -138,8 +145,13 @@ fun PhotoEditorScreen(
         selectedUri = uri
         isLoadingPhoto = true
         scope.launch {
-            val bmp = PhotoStampRenderer.loadBitmapFromUri(context, uri, maxDim = 1600)
-            val meta = ExifMetadataManager.readMetadata(context, uri)
+            val (bmp, meta) = coroutineScope {
+                val bmpJob = async { PhotoStampRenderer.loadBitmapFromUri(context, uri, maxDim = 1600) }
+                val metaJob = async {
+                    withContext(Dispatchers.IO) { ExifMetadataManager.readMetadata(context, uri) }
+                }
+                bmpJob.await() to metaJob.await()
+            }
             previewBitmap = bmp
             hadOriginalGps = meta.hasExistingGps
             hadOriginalTime = meta.hasExistingTimestamp
@@ -152,15 +164,17 @@ fun PhotoEditorScreen(
             timestampMillis = meta.timestampMillis
             isLoadingPhoto = false
 
-            // Auto-reverse geocode & weather if EXIF had lat/lng
+            // Auto-reverse geocode & weather in parallel if EXIF had lat/lng
             if (meta.latitude != null && meta.longitude != null) {
+                populateWeatherFor(meta.latitude, meta.longitude)
                 if (meta.address.isBlank()) {
-                    val resolved = LocationTracker.reverseGeocode(context, meta.latitude, meta.longitude)
-                    if (resolved.isNotBlank()) {
-                        addressText = resolved
+                    launch {
+                        val resolved = LocationTracker.reverseGeocode(context, meta.latitude, meta.longitude)
+                        if (resolved.isNotBlank()) {
+                            addressText = resolved
+                        }
                     }
                 }
-                populateWeatherFor(meta.latitude, meta.longitude)
             }
         }
     }
@@ -648,20 +662,14 @@ fun PhotoEditorScreen(
                 }
                 isSaving = true
                 scope.launch {
-                    val fullResBitmap = PhotoStampRenderer.loadBitmapFromUri(context, uri, maxDim = 3200)
-                    val saved = if (fullResBitmap != null) {
-                        val outUri = PhotoStampRenderer.savePhotoToGallery(
-                            context = context,
-                            bitmap = fullResBitmap,
-                            metadata = currentPreviewMetadata,
-                            config = stampConfig,
-                            filePrefix = "GPS_STAMP_EDIT"
-                        )
-                        fullResBitmap.recycle()
-                        outUri
-                    } else {
-                        null
-                    }
+                    val saved = PhotoStampRenderer.saveUriPhotoToGallery(
+                        context = context,
+                        sourceUri = uri,
+                        metadata = currentPreviewMetadata,
+                        config = stampConfig,
+                        filePrefix = "GPS_STAMP_EDIT",
+                        maxDim = 3200
+                    )
                     isSaving = false
                     if (saved != null) {
                         Toast.makeText(context, strings.savedSuccess, Toast.LENGTH_LONG).show()
@@ -705,11 +713,23 @@ fun PhotoEditorScreen(
             initialLat = initLat,
             initialLng = initLng,
             strings = strings,
+            initialStyle = stampConfig.mapStyle,
+            onStyleChanged = onMapStyleChanged,
             onDismiss = { showMapPicker = false },
             onLocationPicked = { lat, lng ->
                 latText = String.format(Locale.US, "%.6f", lat)
                 lngText = String.format(Locale.US, "%.6f", lng)
                 showMapPicker = false
+                // Pre-warm map thumbnail, address, and weather in parallel immediately
+                scope.launch {
+                    MapTileFetcher.fetchMapThumbnail(
+                        lat = lat,
+                        lng = lng,
+                        zoom = MapTileFetcher.DEFAULT_ZOOM,
+                        outputSizePx = MapTileFetcher.THUMBNAIL_OUTPUT_PX,
+                        style = stampConfig.mapStyle
+                    )
+                }
                 scope.launch {
                     val resolved = LocationTracker.reverseGeocode(context, lat, lng)
                     if (resolved.isNotBlank()) addressText = resolved

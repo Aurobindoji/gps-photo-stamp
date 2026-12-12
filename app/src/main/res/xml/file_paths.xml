@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="shared_images" path="shared/" />
+    <cache-path name="apk_updates" path="updates/" />
     <files-path name="app_photos" path="photos/" />
     <external-path name="external_pictures" path="Pictures/" />
 </paths>

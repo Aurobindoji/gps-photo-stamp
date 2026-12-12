@@ -56,6 +56,7 @@ import com.gpsphotostamp.app.model.StampConfig
 import com.gpsphotostamp.app.ui.EnglishStrings
 import com.gpsphotostamp.app.ui.HindiStrings
 import com.gpsphotostamp.app.ui.components.AppUpdateDialog
+import com.gpsphotostamp.app.ui.components.SplashOverlay
 import com.gpsphotostamp.app.ui.components.StampConfigDialog
 import com.gpsphotostamp.app.ui.screens.CameraCaptureScreen
 import com.gpsphotostamp.app.ui.screens.PhotoEditorScreen
@@ -113,6 +114,7 @@ private fun GpsPhotoAppRoot(locationTracker: LocationTracker) {
     var stampConfig by remember { mutableStateOf(StampConfig()) }
     var showStampConfigDialog by remember { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
+    var showSplash by remember { mutableStateOf(true) }
     var latestUpdateResult by remember { mutableStateOf<UpdateCheckResult?>(null) }
     var galleryRefreshCounter by remember { mutableIntStateOf(0) }
     var pendingEditorUri by remember { mutableStateOf<Uri?>(null) }
@@ -168,14 +170,14 @@ private fun GpsPhotoAppRoot(locationTracker: LocationTracker) {
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(showSplash) {
         val missing = requiredPermissions.any {
             ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
         }
-        if (missing) {
-            permissionLauncher.launch(requiredPermissions)
-        } else {
+        if (!missing) {
             locationTracker.startTracking()
+        } else if (!showSplash) {
+            permissionLauncher.launch(requiredPermissions)
         }
     }
 
@@ -187,7 +189,8 @@ private fun GpsPhotoAppRoot(locationTracker: LocationTracker) {
 
     val liveLocation by locationTracker.locationState.collectAsState()
 
-    Scaffold(
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
         containerColor = MidnightBg,
         topBar = {
             TopAppBar(
@@ -347,5 +350,14 @@ private fun GpsPhotoAppRoot(locationTracker: LocationTracker) {
             onResultUpdated = { latestUpdateResult = it },
             onDismiss = { showUpdateDialog = false }
         )
+    }
+
+        if (showSplash) {
+            SplashOverlay(
+                versionName = currentVersion,
+                appTitle = strings.appTitle,
+                onFinished = { showSplash = false }
+            )
+        }
     }
 }

@@ -355,7 +355,7 @@ private fun GpsPhotoAppRoot(locationTracker: LocationTracker) {
         if (showSplash) {
             SplashOverlay(
                 versionName = currentVersion,
-                appTitle = strings.appTitle,
+                appTitle = "GPS Photo Stamp",
                 onFinished = { showSplash = false }
             )
         }

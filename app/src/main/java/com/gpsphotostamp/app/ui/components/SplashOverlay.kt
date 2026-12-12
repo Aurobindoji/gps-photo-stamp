@@ -42,13 +42,18 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gpsphotostamp.app.R
 import com.gpsphotostamp.app.ui.theme.EmeraldOk
 import com.gpsphotostamp.app.ui.theme.SkyAccent
 import com.gpsphotostamp.app.ui.theme.TextPrimary
@@ -58,15 +63,17 @@ import kotlinx.coroutines.launch
 import kotlin.math.cos
 import kotlin.math.sin
 
+private val SplashCursiveFont = FontFamily(Font(R.font.pacifico_regular))
+
 /**
  * Animated GPS-Camera launch splash screen featuring expanding radar pulses,
  * a rotating precision compass ring, bouncing golden-amber GPS pin emblem,
- * and smooth fade/zoom exit into the live app. Tap anywhere to skip.
+ * stylish cursive English title, and smooth fade/zoom exit. Tap anywhere to skip.
  */
 @Composable
 fun SplashOverlay(
     versionName: String,
-    appTitle: String,
+    appTitle: String = "GPS Photo Stamp",
     onFinished: () -> Unit
 ) {
     val emblemScale = remember { Animatable(0.55f) }
@@ -318,7 +325,7 @@ fun SplashOverlay(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Staggered Title & Feature Pill Reveal
+            // Staggered Stylish Cursive English Title & Feature Pill Reveal
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.graphicsLayer {
@@ -328,13 +335,35 @@ fun SplashOverlay(
             ) {
                 Text(
                     text = appTitle,
-                    color = TextPrimary,
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.5.sp
+                    style = TextStyle(
+                        fontFamily = SplashCursiveFont,
+                        fontSize = 36.sp,
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(
+                                Color(0xFFF8FAFC),
+                                Color(0xFF7DD3FC),
+                                Color(0xFFFBBF24)
+                            )
+                        ),
+                        shadow = Shadow(
+                            color = Color(0x6638BDF8),
+                            offset = Offset(0f, 4f),
+                            blurRadius = 16f
+                        )
+                    )
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    text = "Geo-Tagged Moments • Precision Maps",
+                    color = TextSecondary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = 0.6.sp
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Row(
                     modifier = Modifier

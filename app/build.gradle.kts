@@ -12,8 +12,8 @@ android {
         applicationId = "com.gpsphotostamp.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 13
-        versionName = "1.0.12"
+        versionCode = 14
+        versionName = "1.0.13"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -21,6 +21,8 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+            // Gradle signs with the OLD key (this PC's debug key) only; every release APK is then
+            // re-signed by scripts/sign-android-release.js with key rotation (old v2 + new v3 + lineage).
             signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

@@ -17,3 +17,10 @@ local.properties
 .DS_Store
 Thumbs.db
 *.log
+
+# Signing keys, passwords and rotation lineage: never in the repo
+signing/
+*.jks
+*.keystore
+*.lineage
+keystore.properties

@@ -80,6 +80,7 @@ import com.gpsphotostamp.app.util.MapLayerStyle
 import com.gpsphotostamp.app.util.MapTileFetcher
 import com.gpsphotostamp.app.util.PhotoStampRenderer
 import com.gpsphotostamp.app.util.WeatherFetcher
+import com.gpsphotostamp.app.util.AppScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -128,6 +129,8 @@ fun PhotoEditorScreen(
     var showMapPicker by remember { mutableStateOf(false) }
 
     fun populateWeatherFor(lat: Double, lng: Double) {
+        // A photo from another day must not get today's weather; the fields stay editable by hand
+        if (!WeatherFetcher.isCurrentFor(timestampMillis)) return
         isFetchingWeather = true
         scope.launch {
             val w = WeatherFetcher.fetchCurrentWeather(lat, lng)
@@ -661,9 +664,11 @@ fun PhotoEditorScreen(
                     return@Button
                 }
                 isSaving = true
-                scope.launch {
+                val appCtx = context.applicationContext
+                // App-wide scope: leaving this tab must not cancel the save
+                AppScope.main.launch {
                     val saved = PhotoStampRenderer.saveUriPhotoToGallery(
-                        context = context,
+                        context = appCtx,
                         sourceUri = uri,
                         metadata = currentPreviewMetadata,
                         config = stampConfig,
@@ -671,10 +676,10 @@ fun PhotoEditorScreen(
                     )
                     isSaving = false
                     if (saved != null) {
-                        Toast.makeText(context, strings.savedSuccess, Toast.LENGTH_LONG).show()
+                        Toast.makeText(appCtx, strings.savedSuccess, Toast.LENGTH_LONG).show()
                         onPhotoSaved()
                     } else {
-                        Toast.makeText(context, strings.saveError, Toast.LENGTH_SHORT).show()
+                        Toast.makeText(appCtx, strings.saveError, Toast.LENGTH_SHORT).show()
                     }
                 }
             },

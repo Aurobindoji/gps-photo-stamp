@@ -4,6 +4,7 @@ import com.gpsphotostamp.app.camera.Camera2Controller
 import com.gpsphotostamp.app.util.ExifMetadataManager
 import com.gpsphotostamp.app.util.LocationTracker
 import com.gpsphotostamp.app.util.PhotoStampRenderer
+import com.gpsphotostamp.app.util.WeatherFetcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -55,5 +56,13 @@ class BugFixesTest {
         assertEquals(1, PhotoStampRenderer.calculateInSampleSize(4000, 3000, 8192))
         assertEquals(1, PhotoStampRenderer.calculateInSampleSize(4624, 3472, 8192))
         assertEquals(2, PhotoStampRenderer.calculateInSampleSize(8160, 6120, 8192))
+    }
+
+    @Test
+    fun weatherOnlyForPhotosTakenNow() {
+        val now = 1_800_000_000_000L
+        assertTrue(WeatherFetcher.isCurrentFor(now - 60_000L, now))
+        assertFalse(WeatherFetcher.isCurrentFor(now - 5L * 3600_000L, now))
+        assertFalse(WeatherFetcher.isCurrentFor(now - 30L * 86_400_000L, now))
     }
 }

@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import kotlin.coroutines.resume
 import kotlin.math.abs
@@ -227,11 +228,19 @@ class LocationTracker(private val context: Context) {
                 try {
                     val geocoder = Geocoder(context, Locale.getDefault())
                     val addresses = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        suspendCancellableCoroutine<List<Address>> { cont ->
-                            geocoder.getFromLocation(lat, lng, 1) { list ->
-                                if (cont.isActive) cont.resume(list)
+                        withTimeoutOrNull(8000L) {
+                            suspendCancellableCoroutine<List<Address>> { cont ->
+                                geocoder.getFromLocation(lat, lng, 1, object : Geocoder.GeocodeListener {
+                                    override fun onGeocode(addresses: MutableList<Address>) {
+                                        if (cont.isActive) cont.resume(addresses)
+                                    }
+                                    // Without this the call could wait forever when the service fails
+                                    override fun onError(errorMessage: String?) {
+                                        if (cont.isActive) cont.resume(emptyList())
+                                    }
+                                })
                             }
-                        }
+                        } ?: emptyList()
                     } else {
                         @Suppress("DEPRECATION")
                         geocoder.getFromLocation(lat, lng, 1).orEmpty()
@@ -259,11 +268,18 @@ class LocationTracker(private val context: Context) {
                 try {
                     val geocoder = Geocoder(context, Locale.getDefault())
                     val addresses = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        suspendCancellableCoroutine<List<Address>> { cont ->
-                            geocoder.getFromLocationName(query, 1) { list ->
-                                if (cont.isActive) cont.resume(list)
+                        withTimeoutOrNull(8000L) {
+                            suspendCancellableCoroutine<List<Address>> { cont ->
+                                geocoder.getFromLocationName(query, 1, object : Geocoder.GeocodeListener {
+                                    override fun onGeocode(addresses: MutableList<Address>) {
+                                        if (cont.isActive) cont.resume(addresses)
+                                    }
+                                    override fun onError(errorMessage: String?) {
+                                        if (cont.isActive) cont.resume(emptyList())
+                                    }
+                                })
                             }
-                        }
+                        } ?: emptyList()
                     } else {
                         @Suppress("DEPRECATION")
                         geocoder.getFromLocationName(query, 1).orEmpty()

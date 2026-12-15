@@ -81,6 +81,7 @@ import com.gpsphotostamp.app.util.LocationTracker
 import com.gpsphotostamp.app.util.MapLayerStyle
 import com.gpsphotostamp.app.util.PhotoStampRenderer
 import com.gpsphotostamp.app.util.WeatherFetcher
+import com.gpsphotostamp.app.util.AppScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -141,7 +142,8 @@ fun CameraCaptureScreen(
         address = if (useManualOverride && manualAddress.isNotBlank()) manualAddress else liveLocation.address,
         timestampMillis = if (useManualOverride && manualTimeMillis != null) manualTimeMillis!! else liveTimeMillis,
         note = manualNote,
-        weather = liveWeather
+        // Today's weather is not stamped on a photo whose time was set back by hand
+        weather = if (WeatherFetcher.isCurrentFor(if (useManualOverride && manualTimeMillis != null) manualTimeMillis!! else liveTimeMillis)) liveWeather else WeatherData()
     )
 
     if (!hasCameraPermission) {
@@ -392,7 +394,9 @@ fun CameraCaptureScreen(
                         val snapshotConfig = stampConfig
                         controller.capturePhoto(
                             onCaptured = { bytes, rotation, isFront ->
-                                scope.launch {
+                                // App-wide scope: switching tabs right after the shutter must not lose the photo
+                                val appCtx = context.applicationContext
+                                AppScope.main.launch {
                                     val bmp = PhotoStampRenderer.decodeJpegBytes(
                                         bytes = bytes,
                                         rotationDegrees = rotation,
@@ -401,7 +405,7 @@ fun CameraCaptureScreen(
                                     )
                                     val savedUri = if (bmp != null) {
                                         val uri = PhotoStampRenderer.savePhotoToGallery(
-                                            context = context,
+                                            context = appCtx,
                                             bitmap = bmp,
                                             metadata = snapshotMetadata,
                                             config = snapshotConfig,
@@ -415,10 +419,10 @@ fun CameraCaptureScreen(
                                     }
                                     isSavingCapture = false
                                     if (savedUri != null) {
-                                        Toast.makeText(context, strings.captureSaved, Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(appCtx, strings.captureSaved, Toast.LENGTH_SHORT).show()
                                         onPhotoSaved()
                                     } else {
-                                        Toast.makeText(context, strings.captureFailed, Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(appCtx, strings.captureFailed, Toast.LENGTH_SHORT).show()
                                     }
                                 }
                             },

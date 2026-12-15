@@ -15,6 +15,10 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 
 object WeatherFetcher {
+    /** Current weather belongs only on a photo taken now (within 3 hours), not on a back-dated one. */
+    fun isCurrentFor(timestampMillis: Long, nowMillis: Long = System.currentTimeMillis()): Boolean =
+        kotlin.math.abs(nowMillis - timestampMillis) <= 3 * 60 * 60 * 1000L
+
 
     private data class CachedWeather(
         val data: WeatherData,

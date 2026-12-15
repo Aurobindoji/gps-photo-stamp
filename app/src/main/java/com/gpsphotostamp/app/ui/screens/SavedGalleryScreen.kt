@@ -30,7 +30,9 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -85,6 +87,7 @@ fun SavedGalleryScreen(
     var photos by remember { mutableStateOf<List<SavedPhotoItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var selectedItem by remember { mutableStateOf<SavedPhotoItem?>(null) }
+    var confirmDelete by remember { mutableStateOf<SavedPhotoItem?>(null) }
 
     fun reload() {
         isLoading = true
@@ -183,12 +186,28 @@ fun SavedGalleryScreen(
             onShare = {
                 GalleryRepository.sharePhoto(context, item)
             },
-            onDelete = {
-                scope.launch {
-                    GalleryRepository.deletePhoto(context, item)
-                    selectedItem = null
-                    reload()
-                }
+            onDelete = { confirmDelete = item }
+        )
+    }
+
+    // Deleting removes the file from the phone: ask first
+    confirmDelete?.let { item ->
+        AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            title = { Text(strings.deleteConfirmTitle) },
+            text = { Text(strings.deleteConfirmText) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = null
+                    scope.launch {
+                        GalleryRepository.deletePhoto(context, item)
+                        selectedItem = null
+                        reload()
+                    }
+                }) { Text(strings.deleteBtn, color = Color(0xFFEF4444)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = null }) { Text(strings.cancelBtn) }
             }
         )
     }

@@ -762,7 +762,9 @@ object PhotoStampRenderer {
                     }
                 }
                 val weatherDeferred = async {
-                    if (config.showWeather && !metadata.weather.hasAnyData && metadata.hasCoordinates) {
+                    if (config.showWeather && !metadata.weather.hasAnyData && metadata.hasCoordinates &&
+                        WeatherFetcher.isCurrentFor(metadata.timestampMillis)
+                    ) {
                         val lat = metadata.latitude!!
                         val lng = metadata.longitude!!
                         WeatherFetcher.getCachedWeather(lat, lng) ?: withTimeoutOrNull(2500L) {
@@ -835,7 +837,9 @@ object PhotoStampRenderer {
                 }
 
                 val weatherDeferred = async {
-                    if (config.showWeather && !metadata.weather.hasAnyData && metadata.hasCoordinates) {
+                    if (config.showWeather && !metadata.weather.hasAnyData && metadata.hasCoordinates &&
+                        WeatherFetcher.isCurrentFor(metadata.timestampMillis)
+                    ) {
                         val lat = metadata.latitude!!
                         val lng = metadata.longitude!!
                         WeatherFetcher.getCachedWeather(lat, lng) ?: withTimeoutOrNull(2500L) {

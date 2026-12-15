@@ -2,6 +2,7 @@
 <paths>
     <cache-path name="shared_images" path="shared/" />
     <cache-path name="apk_updates" path="updates/" />
+    <cache-path name="app_share" path="app_share/" />
     <files-path name="app_photos" path="photos/" />
     <external-path name="external_pictures" path="Pictures/" />
 </paths>

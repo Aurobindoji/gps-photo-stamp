@@ -27,6 +27,7 @@
 - **इन-ऐप गैलरी और द्विभाषी UI**:
   - `Pictures/GPSPhotoStamp` में सेव हुई फोटो देखें, उनका EXIF विवरण जांचें, शेयर करें, हटाएं, या दोबारा एडिटर में खोलें।
   - टॉप बार से 1-टैप में **हिन्दी / English** भाषा बदलें।
+- **त्योहार वाले icon:** होली, दिवाली, ईद, क्रिसमस और नए साल पर (एक दिन पहले और त्योहार के दिन) ऐप का icon अपने-आप त्योहार वाला हो जाता है, बिना internet के, फिर सामान्य हो जाता है।
 
 ### APK डाउनलोड करें
 नवीनतम इंस्टॉल करने योग्य APK फ़ाइल [GitHub Releases](https://github.com/Aurobindoji/gps-photo-stamp/releases) पेज से डाउनलोड करें।
@@ -73,6 +74,7 @@
 - **In-App Gallery & Bilingual UI**:
   - Inspect EXIF details, share, delete, or re-open any saved photo in the editor.
   - Instant 1-tap **Hindi (हिन्दी) / English** UI toggle in the top bar.
+- **Festival icons:** around Holi, Diwali, Eid, Christmas and New Year (the day before and the day itself) the launcher icon changes to a festival version by itself, offline, and goes back afterwards.
 
 ### Download APK
 Download the latest prebuilt APK from the [GitHub Releases](https://github.com/Aurobindoji/gps-photo-stamp/releases) page.

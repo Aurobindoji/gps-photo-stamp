@@ -77,8 +77,15 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var locationTracker: LocationTracker
 
+    override fun onStop() {
+        super.onStop()
+        // Change the launcher icon only while the app is in the background (festival icons).
+        FestivalIcon.apply(applicationContext)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        FestivalIcon.scheduleNext(applicationContext)
         MapTileFetcher.initDiskCache(applicationContext)
         locationTracker = LocationTracker(applicationContext)
 

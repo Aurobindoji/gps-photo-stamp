@@ -171,7 +171,8 @@ object AppUpdater {
                 var redirects = 0
                 while (redirects < 5) {
                     conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
-                        connectTimeout = 10_000
+                        // One of GitHub's download addresses may not answer on some networks: try the next one after ~4 s
+                        connectTimeout = 4_000
                         readTimeout = 20_000
                         instanceFollowRedirects = false
                         requestMethod = "GET"

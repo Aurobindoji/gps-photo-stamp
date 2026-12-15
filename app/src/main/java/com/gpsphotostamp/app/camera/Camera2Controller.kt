@@ -17,6 +17,7 @@ import android.media.ImageReader
 import android.os.Handler
 import android.os.HandlerThread
 import android.util.Size
+import android.view.OrientationEventListener
 import android.view.Surface
 import android.view.TextureView
 import kotlin.math.abs
@@ -42,7 +43,18 @@ class Camera2Controller(private val context: Context) {
     private var isFrontCamera: Boolean = false
     private var hasFlash: Boolean = false
     private var currentFlashMode: FlashMode = FlashMode.AUTO
-    private var isCapturing: Boolean = false
+    @Volatile private var isCapturing: Boolean = false
+    @Volatile private var isOpening: Boolean = false
+    @Volatile private var openGeneration: Int = 0
+    // How the phone is held (0/90/180/270), tracked by the sensor: the activity itself stays portrait
+    @Volatile private var deviceRotation: Int = 0
+    private var captureTimeout: Runnable? = null
+    private val orientationListener = object : OrientationEventListener(context) {
+        override fun onOrientationChanged(orientation: Int) {
+            if (orientation == ORIENTATION_UNKNOWN) return
+            deviceRotation = ((orientation + 45) / 90 * 90) % 360
+        }
+    }
 
     var onCameraStateChanged: ((isFront: Boolean, flash: FlashMode, flashSupported: Boolean) -> Unit)? = null
     var onCameraError: ((String) -> Unit)? = null
@@ -72,7 +84,7 @@ class Camera2Controller(private val context: Context) {
 
     fun startIfReady() {
         val view = textureView ?: return
-        if (view.isAvailable && cameraDevice == null) {
+        if (view.isAvailable && cameraDevice == null && !isOpening) {
             openCamera(view.width, view.height)
         }
     }
@@ -115,7 +127,9 @@ class Camera2Controller(private val context: Context) {
 
     @SuppressLint("MissingPermission")
     private fun openCamera(viewWidth: Int, viewHeight: Int) {
+        if (cameraDevice != null || isOpening) return
         startBackgroundThread()
+        if (orientationListener.canDetectOrientation()) orientationListener.enable()
         val cameraId = findCameraId(isFrontCamera) ?: findCameraId(!isFrontCamera)
         if (cameraId == null) {
             onCameraError?.invoke("No camera hardware found on this device.")
@@ -147,20 +161,29 @@ class Camera2Controller(private val context: Context) {
 
             configureTransform(viewWidth, viewHeight)
 
+            isOpening = true
+            val gen = ++openGeneration
             cameraManager.openCamera(
                 cameraId,
                 object : CameraDevice.StateCallback() {
                     override fun onOpened(camera: CameraDevice) {
+                        if (gen != openGeneration) {   // closeCamera() ran while it was opening
+                            camera.close()
+                            return
+                        }
+                        isOpening = false
                         cameraDevice = camera
                         createPreviewSession()
                     }
 
                     override fun onDisconnected(camera: CameraDevice) {
+                        isOpening = false
                         camera.close()
                         cameraDevice = null
                     }
 
                     override fun onError(camera: CameraDevice, error: Int) {
+                        isOpening = false
                         camera.close()
                         cameraDevice = null
                         onCameraError?.invoke("Camera error ($error)")
@@ -169,8 +192,10 @@ class Camera2Controller(private val context: Context) {
                 backgroundHandler
             )
         } catch (e: SecurityException) {
+            isOpening = false
             onCameraError?.invoke("Camera permission required.")
         } catch (e: Exception) {
+            isOpening = false
             onCameraError?.invoke(e.message ?: "Unable to start camera.")
         }
     }
@@ -247,11 +272,16 @@ class Camera2Controller(private val context: Context) {
         onCaptured: (jpegBytes: ByteArray, rotationDegrees: Int, isFront: Boolean) -> Unit,
         onError: (String) -> Unit
     ) {
-        if (isCapturing) return
+        // Every path must end in onCaptured or onError, or the shutter button stays locked
+        if (isCapturing) {
+            onError("Camera is busy, try again.")
+            return
+        }
         val camera = cameraDevice
         val session = captureSession
         val reader = imageReader
-        if (camera == null || session == null || reader == null) {
+        val handler = backgroundHandler
+        if (camera == null || session == null || reader == null || handler == null) {
             onError("Camera not ready yet.")
             return
         }
@@ -259,6 +289,18 @@ class Camera2Controller(private val context: Context) {
         isCapturing = true
         val frontSnapshot = isFrontCamera
         val jpegRotation = computeJpegOrientation()
+        var finished = false
+        val finishOnce: (ByteArray?, String?) -> Unit = { bytes, err ->
+            val first = synchronized(this) { if (finished) false else { finished = true; true } }
+            if (first) {
+                captureTimeout?.let { handler.removeCallbacks(it) }
+                captureTimeout = null
+                isCapturing = false
+                if (bytes != null) onCaptured(bytes, jpegRotation, frontSnapshot)
+                else onError(err ?: "Failed to read captured photo.")
+            }
+        }
+        captureTimeout = Runnable { finishOnce(null, "Capture timed out.") }.also { handler.postDelayed(it, 10_000L) }
 
         reader.setOnImageAvailableListener({ r ->
             var bytes: ByteArray? = null
@@ -271,15 +313,9 @@ class Camera2Controller(private val context: Context) {
                     image.close()
                 }
             } catch (_: Exception) {
-            } finally {
-                isCapturing = false
             }
-            if (bytes != null) {
-                onCaptured(bytes, jpegRotation, frontSnapshot)
-            } else {
-                onError("Failed to read captured photo.")
-            }
-        }, backgroundHandler)
+            finishOnce(bytes, null)
+        }, handler)
 
         try {
             val captureBuilder = camera.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply {
@@ -289,7 +325,9 @@ class Camera2Controller(private val context: Context) {
                     CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE
                 )
                 set(CaptureRequest.JPEG_QUALITY, 95.toByte())
-                set(CaptureRequest.JPEG_ORIENTATION, jpegRotation)
+                // Pixels stay in sensor orientation: the app rotates them itself (jpegRotation),
+                // so a HAL that rotates pixels and one that only writes an EXIF tag give the same photo
+                set(CaptureRequest.JPEG_ORIENTATION, 0)
                 applyFlashToBuilder(this)
             }
 
@@ -303,16 +341,28 @@ class Camera2Controller(private val context: Context) {
                     ) {
                         // Image delivered via ImageReader listener
                     }
+
+                    override fun onCaptureFailed(
+                        session: CameraCaptureSession,
+                        request: CaptureRequest,
+                        failure: android.hardware.camera2.CaptureFailure
+                    ) {
+                        finishOnce(null, "Capture failed.")
+                    }
                 },
-                backgroundHandler
+                handler
             )
         } catch (e: Exception) {
-            isCapturing = false
-            onError(e.message ?: "Capture failed.")
+            finishOnce(null, e.message ?: "Capture failed.")
         }
     }
 
     fun closeCamera() {
+        orientationListener.disable()
+        isOpening = false
+        openGeneration++
+        captureTimeout?.let { backgroundHandler?.removeCallbacks(it) }
+        captureTimeout = null
         try {
             captureSession?.close()
             captureSession = null
@@ -352,12 +402,14 @@ class Camera2Controller(private val context: Context) {
         }
     }
 
-    private fun computeJpegOrientation(): Int {
-        // Activity is locked to portrait (display rotation = 0)
-        return if (isFrontCamera) {
-            (sensorOrientation) % 360
-        } else {
-            (sensorOrientation) % 360
+    private fun computeJpegOrientation(): Int =
+        jpegRotationFor(sensorOrientation, deviceRotation, isFrontCamera)
+
+    companion object {
+        /** Clockwise rotation that makes the sensor image upright for how the phone is held. */
+        fun jpegRotationFor(sensorOrientation: Int, deviceRotation: Int, front: Boolean): Int {
+            val dev = ((deviceRotation % 360) + 360) % 360
+            return if (front) (sensorOrientation - dev + 360) % 360 else (sensorOrientation + dev) % 360
         }
     }
 

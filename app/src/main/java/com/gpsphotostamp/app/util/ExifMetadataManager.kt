@@ -59,7 +59,8 @@ object ExifMetadataManager {
             ?: exif.getAttribute(ExifInterface.TAG_DATETIME)
         val parsedTimestamp = GeoFormatUtils.parseExifDateTime(dateString)
 
-        val rawComment = exif.getAttribute(ExifInterface.TAG_USER_COMMENT).orEmpty().trim()
+        val rawComment = (readUnicodeComment(context, targetUri) ?: readUnicodeComment(context, uri)
+            ?: exif.getAttribute(ExifInterface.TAG_USER_COMMENT).orEmpty()).trim()
         val (savedAddress, savedNote) = parseUserComment(rawComment)
 
         return PhotoStampMetadata(
@@ -128,14 +129,92 @@ object ExifMetadataManager {
             if (metadata.address.isNotBlank()) add("ADDR=${metadata.address.trim()}")
             if (metadata.note.isNotBlank()) add("NOTE=${metadata.note.trim()}")
         }
+        val comment = commentParts.joinToString(" | ")
+        val unicode = comment.any { it.code > 0x7E }
         if (commentParts.isNotEmpty()) {
+            // ExifInterface writes this tag as ASCII only (Hindi turns into "????"). For other text an
+            // ASCII placeholder of the right length is written, then replaced in the file by the
+            // EXIF "UNICODE" form (UTF-16 in the file's byte order).
             exif.setAttribute(
                 ExifInterface.TAG_USER_COMMENT,
-                commentParts.joinToString(" | ")
+                if (unicode) unicodePlaceholder(comment) else comment
             )
         }
 
         exif.saveAttributes()
+
+        if (commentParts.isNotEmpty() && unicode) {
+            val bytes = file.readBytes()
+            if (patchUnicodeComment(bytes, comment)) file.writeBytes(bytes)
+        }
+    }
+
+    private const val PLACEHOLDER_HEAD = "GPSSTAMP-UC-"
+    private val UNICODE_PREFIX = byteArrayOf(0x55, 0x4E, 0x49, 0x43, 0x4F, 0x44, 0x45, 0x00) // "UNICODE\0"
+
+    /** ASCII text that ExifInterface stores in exactly as many bytes as the UNICODE form needs. */
+    internal fun unicodePlaceholder(text: String): String {
+        val need = UNICODE_PREFIX.size + 2 * (text.length + 1)   // + UTF-16 NUL terminator
+        val len = need - 1                                        // ExifInterface adds one NUL byte
+        return (PLACEHOLDER_HEAD + "_".repeat(maxOf(0, len - PLACEHOLDER_HEAD.length))).take(len)
+    }
+
+    /** Replaces the placeholder in a JPEG by "UNICODE\0" + UTF-16 text; false if not found. */
+    internal fun patchUnicodeComment(jpeg: ByteArray, text: String): Boolean {
+        val ph = (unicodePlaceholder(text) + "\u0000").toByteArray(Charsets.US_ASCII)
+        val at = indexOf(jpeg, ph, 0)
+        if (at < 0) return false
+        val bigEndian = tiffBigEndian(jpeg)
+        val utf16 = (text + "\u0000").toByteArray(if (bigEndian) Charsets.UTF_16BE else Charsets.UTF_16LE)
+        val payload = UNICODE_PREFIX + utf16
+        if (payload.size != ph.size) return false
+        System.arraycopy(payload, 0, jpeg, at, payload.size)
+        return true
+    }
+
+    /** Finds a UNICODE user comment (as written above) in the first part of a JPEG. */
+    internal fun findUnicodeComment(jpeg: ByteArray): String? {
+        val at = indexOf(jpeg, UNICODE_PREFIX, 0)
+        if (at < 0) return null
+        val bigEndian = tiffBigEndian(jpeg)
+        var end = at + UNICODE_PREFIX.size
+        while (end + 1 < jpeg.size && !(jpeg[end].toInt() == 0 && jpeg[end + 1].toInt() == 0)) end += 2
+        if (end + 1 >= jpeg.size) return null
+        return String(jpeg, at + UNICODE_PREFIX.size, end - at - UNICODE_PREFIX.size,
+            if (bigEndian) Charsets.UTF_16BE else Charsets.UTF_16LE)
+    }
+
+    private fun tiffBigEndian(jpeg: ByteArray): Boolean {
+        val exifHead = byteArrayOf(0x45, 0x78, 0x69, 0x66, 0x00, 0x00) // "Exif\0\0"
+        val i = indexOf(jpeg, exifHead, 0)
+        return if (i >= 0 && i + 7 < jpeg.size) jpeg[i + 6].toInt() == 0x4D else true
+    }
+
+    private fun indexOf(hay: ByteArray, needle: ByteArray, from: Int): Int {
+        if (needle.isEmpty()) return -1
+        val last = hay.size - needle.size
+        var i = from
+        outer@ while (i <= last) {
+            for (k in needle.indices) if (hay[i + k] != needle[k]) { i++; continue@outer }
+            return i
+        }
+        return -1
+    }
+
+    private fun readUnicodeComment(context: Context, uri: Uri): String? = try {
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            // EXIF lives in the first 64 KB of a JPEG
+            val buf = ByteArray(65536)
+            var n = 0
+            while (n < buf.size) {
+                val r = input.read(buf, n, buf.size - n)
+                if (r <= 0) break
+                n += r
+            }
+            findUnicodeComment(buf.copyOf(n))
+        }
+    } catch (_: Exception) {
+        null
     }
 
     private fun tryReadExif(context: Context, uri: Uri): ExifInterface? {

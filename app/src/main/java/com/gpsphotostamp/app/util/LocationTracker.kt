@@ -12,6 +12,7 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Looper
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import com.gpsphotostamp.app.model.GeoLocationData
 import kotlinx.coroutines.CoroutineScope
@@ -89,7 +90,8 @@ class LocationTracker(private val context: Context) {
             try {
                 if (locationManager.allProviders.contains(provider)) {
                     val last = locationManager.getLastKnownLocation(provider)
-                    if (last != null && isBetterLocation(last, bestLast)) {
+                    // An old cached fix can be from another place: use it only if it is recent
+                    if (last != null && ageMs(last) <= MAX_SEED_AGE_MS && isBetterLocation(last, bestLast)) {
                         bestLast = last
                     }
                 }
@@ -133,8 +135,21 @@ class LocationTracker(private val context: Context) {
         _isTracking.value = false
     }
 
+    private fun ageMs(location: Location): Long =
+        (SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos) / 1_000_000L
+
     private fun handleNewLocation(location: Location) {
-        val currentAddress = _locationState.value.address
+        val cur = _locationState.value
+        val now = SystemClock.elapsedRealtime()
+        val fixAt = location.elapsedRealtimeNanos / 1_000_000L
+        if (!shouldReplace(
+                curAccuracy = cur.accuracyMeters,
+                curAgeMs = cur.fixElapsedMs?.let { now - it },
+                newAccuracy = if (location.hasAccuracy()) location.accuracy else null,
+                newAgeMs = now - fixAt
+            )
+        ) return
+        val currentAddress = cur.address
         _locationState.value = GeoLocationData(
             latitude = location.latitude,
             longitude = location.longitude,
@@ -142,7 +157,8 @@ class LocationTracker(private val context: Context) {
             accuracyMeters = if (location.hasAccuracy()) location.accuracy else null,
             address = currentAddress,
             provider = location.provider ?: "gps",
-            isManual = false
+            isManual = false,
+            fixElapsedMs = fixAt
         )
 
         val prevLat = lastGeocodedLat
@@ -178,6 +194,32 @@ class LocationTracker(private val context: Context) {
     }
 
     companion object {
+        const val MAX_SEED_AGE_MS = 2 * 60_000L
+        /** A fix counts as current this long; after that any newer fix may replace it */
+        const val FRESH_MS = 30_000L
+        /** "GPS locked" needs at least this accuracy and a fresh fix */
+        const val LOCK_ACCURACY_M = 50f
+
+        /**
+         * Whether a new fix should replace the shown one. A coarse network fix must not
+         * overwrite a fresh, clearly better GPS fix; an older fix never replaces a newer one.
+         */
+        fun shouldReplace(curAccuracy: Float?, curAgeMs: Long?, newAccuracy: Float?, newAgeMs: Long): Boolean {
+            if (curAgeMs == null) return true
+            if (newAgeMs > curAgeMs) return false
+            if (curAgeMs > FRESH_MS) return true
+            if (curAccuracy == null) return true
+            if (newAccuracy == null) return false
+            return newAccuracy <= curAccuracy * 1.5f + 5f
+        }
+
+        fun isLocked(data: GeoLocationData, nowElapsedMs: Long): Boolean {
+            if (!data.hasCoordinates) return false
+            val acc = data.accuracyMeters ?: return false
+            val at = data.fixElapsedMs ?: return false
+            return acc <= LOCK_ACCURACY_M && nowElapsedMs - at <= FRESH_MS * 2
+        }
+
         suspend fun reverseGeocode(context: Context, lat: Double, lng: Double): String {
             val plusCode = PlusCodeUtils.encodeShort(lat, lng)
             if (!Geocoder.isPresent()) return plusCode

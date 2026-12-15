@@ -667,8 +667,7 @@ fun PhotoEditorScreen(
                         sourceUri = uri,
                         metadata = currentPreviewMetadata,
                         config = stampConfig,
-                        filePrefix = "GPS_STAMP_EDIT",
-                        maxDim = 3200
+                        filePrefix = "GPS_STAMP_EDIT"
                     )
                     isSaving = false
                     if (saved != null) {

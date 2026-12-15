@@ -48,7 +48,10 @@ import kotlin.math.sin
 
 object PhotoStampRenderer {
 
-    private const val MAX_DIMENSION = 3200
+    // Photos keep their full resolution up to this many pixels (a 12 MP or 16 MP camera photo
+    // is not touched); only very large images are sampled down, so memory stays bounded.
+    private const val MAX_DIMENSION = 8192
+    private const val MAX_PIXELS = 25_000_000L
 
     suspend fun loadBitmapFromUri(
         context: Context,
@@ -110,14 +113,15 @@ object PhotoStampRenderer {
                 val raw = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
                     ?: return@withContext null
 
-                if (exifOrientation != ExifInterface.ORIENTATION_UNDEFINED &&
+                // The camera asks for sensor-orientation pixels and passes the rotation it needs.
+                // A tag the HAL wrote anyway is applied first, then the requested rotation once.
+                val upright = if (exifOrientation != ExifInterface.ORIENTATION_UNDEFINED &&
                     exifOrientation != ExifInterface.ORIENTATION_NORMAL
-                ) {
-                    applyOrientation(raw, exifOrientation)
-                } else if (rotationDegrees != 0 || mirrorHorizontal) {
-                    rotateBitmap(raw, rotationDegrees.toFloat(), mirrorHorizontal)
+                ) applyOrientation(raw, exifOrientation) else raw
+                if (rotationDegrees % 360 != 0 || mirrorHorizontal) {
+                    rotateBitmap(upright, rotationDegrees.toFloat(), mirrorHorizontal)
                 } else {
-                    raw
+                    upright
                 }
             } catch (_: Exception) {
                 null
@@ -959,10 +963,12 @@ object PhotoStampRenderer {
         }
     }
 
-    private fun calculateInSampleSize(width: Int, height: Int, maxDim: Int): Int {
+    internal fun calculateInSampleSize(width: Int, height: Int, maxDim: Int): Int {
         var inSampleSize = 1
         val largest = max(width, height)
-        while ((largest / inSampleSize) > maxDim) {
+        while ((largest / inSampleSize) > maxDim ||
+            (width.toLong() / inSampleSize) * (height.toLong() / inSampleSize) > MAX_PIXELS
+        ) {
             inSampleSize *= 2
         }
         return inSampleSize

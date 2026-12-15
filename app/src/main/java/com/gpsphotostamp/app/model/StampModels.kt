@@ -44,7 +44,9 @@ data class GeoLocationData(
     val accuracyMeters: Float? = null,
     val address: String = "",
     val provider: String = "",
-    val isManual: Boolean = false
+    val isManual: Boolean = false,
+    /** SystemClock.elapsedRealtime() of the fix, for its age */
+    val fixElapsedMs: Long? = null
 ) {
     val hasCoordinates: Boolean
         get() = latitude != null && longitude != null

@@ -70,6 +70,7 @@ import com.gpsphotostamp.app.ui.theme.SurfaceDark
 import com.gpsphotostamp.app.ui.theme.TextPrimary
 import com.gpsphotostamp.app.util.AppUpdater
 import com.gpsphotostamp.app.util.LocationTracker
+import com.gpsphotostamp.app.util.SettingsStore
 import com.gpsphotostamp.app.util.MapTileFetcher
 import com.gpsphotostamp.app.util.UpdateCheckResult
 
@@ -114,11 +115,13 @@ class MainActivity : ComponentActivity() {
 private fun GpsPhotoAppRoot(locationTracker: LocationTracker) {
     val context = LocalContext.current
 
-    var isHindi by remember { mutableStateOf(true) }
+    var isHindi by remember { mutableStateOf(SettingsStore.loadHindi(context)) }
+    LaunchedEffect(isHindi) { SettingsStore.saveHindi(context, isHindi) }
     val strings = if (isHindi) HindiStrings else EnglishStrings
 
     var selectedTab by remember { mutableIntStateOf(0) }
-    var stampConfig by remember { mutableStateOf(StampConfig()) }
+    var stampConfig by remember { mutableStateOf(SettingsStore.loadConfig(context)) }
+    LaunchedEffect(stampConfig) { SettingsStore.saveConfig(context, stampConfig) }
     var showStampConfigDialog by remember { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
     var showSplash by remember { mutableStateOf(true) }

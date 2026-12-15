@@ -4,6 +4,9 @@ import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.view.TextureView
 import android.widget.Toast
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -174,6 +177,24 @@ fun CameraCaptureScreen(
     }
 
     val controller = remember { Camera2Controller(context) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    // Release the camera when the app goes to the background (Home, another app) and open it again
+    // on return; a camera kept open across onPause comes back as a black preview
+    DisposableEffect(controller, lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> {
+                    controller.closeCamera()
+                    isSavingCapture = false
+                }
+                Lifecycle.Event.ON_RESUME -> controller.startIfReady()
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     DisposableEffect(controller) {
         controller.onCameraStateChanged = { _, flash, supported ->
@@ -211,19 +232,31 @@ fun CameraCaptureScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // GPS status pill
+            // GPS status pill: "locked" only for an accurate and recent fix
+            var nowElapsed by remember { mutableStateOf(android.os.SystemClock.elapsedRealtime()) }
+            LaunchedEffect(Unit) {
+                while (true) {
+                    kotlinx.coroutines.delay(2000L)
+                    nowElapsed = android.os.SystemClock.elapsedRealtime()
+                }
+            }
+            val gpsLocked = LocationTracker.isLocked(liveLocation, nowElapsed)
             val gpsText = when {
                 useManualOverride -> strings.gpsManual
                 !hasLocationPermission -> strings.noLocationPerm
-                liveLocation.hasCoordinates -> {
+                gpsLocked -> {
                     val acc = liveLocation.accuracyMeters?.let { " ±${it.toInt()}m" }.orEmpty()
                     "${strings.gpsLocked}$acc"
+                }
+                liveLocation.hasCoordinates -> {
+                    val acc = liveLocation.accuracyMeters?.let { " ±${it.toInt()}m" }.orEmpty()
+                    "${strings.gpsWeak}$acc"
                 }
                 else -> strings.gpsSearching
             }
             val gpsDotColor = when {
                 useManualOverride -> OrangeAccent
-                liveLocation.hasCoordinates -> EmeraldOk
+                gpsLocked -> EmeraldOk
                 else -> Color(0xFFFACC15)
             }
 

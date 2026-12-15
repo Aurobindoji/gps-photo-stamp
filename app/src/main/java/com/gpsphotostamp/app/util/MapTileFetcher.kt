@@ -82,7 +82,8 @@ object MapTileFetcher {
     private const val CONNECT_TIMEOUT_MS = 2500
     private const val READ_TIMEOUT_MS = 3500
 
-    private val tileDispatcher = Dispatchers.IO.limitedParallelism(8)
+    // Few parallel requests: the public tile servers ask apps not to flood them
+    private val tileDispatcher = Dispatchers.IO.limitedParallelism(4)
     private val fetchScope = CoroutineScope(SupervisorJob() + tileDispatcher)
 
     private val tileCache: MutableMap<String, Bitmap> = Collections.synchronizedMap(
@@ -456,7 +457,7 @@ object MapTileFetcher {
                 readTimeout = READ_TIMEOUT_MS
                 instanceFollowRedirects = true
                 requestMethod = "GET"
-                setRequestProperty("User-Agent", "GPSPhotoStamp/1.1 (Android; contact: gpsphotostamp.local)")
+                setRequestProperty("User-Agent", "GPSPhotoStamp/${com.gpsphotostamp.app.BuildConfig.VERSION_NAME} (Android; +https://github.com/Aurobindoji/gps-photo-stamp)")
                 setRequestProperty("Accept", "image/png,image/jpeg,image/*")
                 setRequestProperty("Connection", "keep-alive")
             }

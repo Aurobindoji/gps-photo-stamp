@@ -250,7 +250,7 @@ fun StampConfigDialog(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
-                                    text = if (isHi) "100% ऑफ़लाइन • शून्य ट्रैकिंग • शून्य विज्ञापन" else "Full Offline • Zero Telemetry Tracking • Zero Ads",
+                                    text = if (isHi) "कोई विज्ञापन नहीं • कोई account नहीं • जगह सिर्फ़ नक्शा, मौसम और पता लाने के लिए internet पर जाती है" else "No ads • No account • Location goes online only to fetch the map, weather and address",
                                     color = EmeraldOk,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
@@ -258,6 +258,13 @@ fun StampConfigDialog(
                                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp)
                                 )
                             }
+                            Text(
+                                text = if (isHi) "नक्शा © OpenStreetMap contributors, © Esri • मौसम: Open-Meteo" else "Maps © OpenStreetMap contributors, © Esri • Weather: Open-Meteo",
+                                color = Color(0xFF94A3B8),
+                                fontSize = 10.sp,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                             val shareScope = rememberCoroutineScope()
                             OutlinedButton(
                                 onClick = {

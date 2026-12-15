@@ -212,7 +212,9 @@ fun AppUpdateDialog(
                                             context = context,
                                             downloadUrl = release.apkDownloadUrl,
                                             fileName = release.apkFileName ?: "GPSPhotoStamp-${release.tagName}.apk",
-                                            onProgress = { pct -> downloadProgress = pct }
+                                            onProgress = { pct -> downloadProgress = pct },
+                                            expectedSize = release.apkSizeBytes,
+                                            expectedSha256 = release.apkSha256
                                         )
                                         isDownloading = false
                                         if (file != null) {

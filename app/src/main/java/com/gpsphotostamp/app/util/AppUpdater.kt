@@ -23,7 +23,8 @@ data class GitHubReleaseInfo(
     val htmlUrl: String,
     val apkDownloadUrl: String?,
     val apkFileName: String?,
-    val apkSizeBytes: Long
+    val apkSizeBytes: Long,
+    val apkSha256: String? = null   // from the GitHub asset "digest" ("sha256:..."), when GitHub provides it
 )
 
 sealed class UpdateCheckResult {
@@ -102,6 +103,7 @@ object AppUpdater {
                 var apkUrl: String? = null
                 var apkName: String? = null
                 var apkSize = 0L
+                var apkSha: String? = null
                 val assets = root.optJSONArray("assets")
                 if (assets != null) {
                     for (i in 0 until assets.length()) {
@@ -111,6 +113,8 @@ object AppUpdater {
                             apkUrl = asset.optString("browser_download_url", "").ifBlank { null }
                             apkName = name
                             apkSize = asset.optLong("size", 0L)
+                            apkSha = asset.optString("digest", "").removePrefix("sha256:").lowercase()
+                                .takeIf { it.length == 64 && it.all { c -> c in "0123456789abcdef" } }
                             break
                         }
                     }
@@ -124,7 +128,8 @@ object AppUpdater {
                     htmlUrl = htmlUrl,
                     apkDownloadUrl = apkUrl,
                     apkFileName = apkName,
-                    apkSizeBytes = apkSize
+                    apkSizeBytes = apkSize,
+                    apkSha256 = apkSha
                 )
 
                 if (compareVersions(latestVersion, currentVersion) > 0) {
@@ -147,7 +152,9 @@ object AppUpdater {
         context: Context,
         downloadUrl: String,
         fileName: String,
-        onProgress: (Int) -> Unit
+        onProgress: (Int) -> Unit,
+        expectedSize: Long = 0L,
+        expectedSha256: String? = null
     ): File? {
         return withContext(Dispatchers.IO) {
             var conn: HttpURLConnection? = null
@@ -222,6 +229,23 @@ object AppUpdater {
                 if (tempFile.length() <= 0L) {
                     tempFile.delete()
                     return@withContext null
+                }
+                // The file must be exactly the one GitHub lists for this release
+                if (expectedSize > 0L && tempFile.length() != expectedSize) {
+                    tempFile.delete()
+                    return@withContext null
+                }
+                if (expectedSha256 != null) {
+                    val md = java.security.MessageDigest.getInstance("SHA-256")
+                    tempFile.inputStream().use { ins ->
+                        val b = ByteArray(65536)
+                        while (true) { val n = ins.read(b); if (n <= 0) break; md.update(b, 0, n) }
+                    }
+                    val got = md.digest().joinToString("") { "%02x".format(it) }
+                    if (got != expectedSha256) {
+                        tempFile.delete()
+                        return@withContext null
+                    }
                 }
 
                 if (targetFile.exists()) targetFile.delete()

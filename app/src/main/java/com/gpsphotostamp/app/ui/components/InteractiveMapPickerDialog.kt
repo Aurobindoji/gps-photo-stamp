@@ -510,6 +510,19 @@ fun InteractiveMapPickerDialog(
                         }
                     }
 
+                    // Map credit required by the tile providers
+                    Text(
+                        text = if (mapStyle == MapLayerStyle.STREET) "© OpenStreetMap contributors" else "© Esri",
+                        color = Color(0xFF0B1320),
+                        fontSize = 9.sp,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(4.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color(0xCCFFFFFF))
+                            .padding(horizontal = 4.dp, vertical = 1.dp)
+                    )
+
                     // Subtle loading spinner badge while any visible tile is still loading
                     if (isLoadingTiles) {
                         CircularProgressIndicator(

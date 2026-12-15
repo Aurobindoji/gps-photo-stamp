@@ -67,7 +67,7 @@ object WeatherFetcher {
             try {
                 val urlStr = String.format(
                     Locale.US,
-                    "https://api.open-meteo.com/v1/forecast?latitude=%.5f&longitude=%.5f&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m",
+                    "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f&current=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m",
                     lat,
                     lng
                 )

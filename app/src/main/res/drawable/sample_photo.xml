@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands for a photo behind the sample stamp in the settings -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:angle="270"
+        android:centerColor="#8FB3C9"
+        android:endColor="#4D6B45"
+        android:startColor="#4A90C2" />
+</shape>

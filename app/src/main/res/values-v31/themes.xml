@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android draws the app icon on this colour itself, for exactly as long as the start takes -->
+    <style name="Theme.App.Start">
+        <item name="android:windowSplashScreenBackground">@color/bg</item>
+    </style>
+</resources>

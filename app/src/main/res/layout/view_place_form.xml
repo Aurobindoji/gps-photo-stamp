@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout style="@style/Row">
+
+        <Button
+            android:id="@+id/useGps"
+            style="@style/Button.Outline"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:text="@string/use_current_gps" />
+
+        <Button
+            android:id="@+id/pickOnMap"
+            style="@style/Button.Outline"
+            android:layout_width="0dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:text="@string/pick_on_map" />
+    </LinearLayout>
+
+    <LinearLayout
+        style="@style/Row"
+        android:layout_marginTop="10dp">
+
+        <EditText
+            android:id="@+id/query"
+            style="@style/Field.Line"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:hint="@string/search_hint"
+            android:imeOptions="actionSearch"
+            android:inputType="textCapWords" />
+
+        <ImageButton
+            android:id="@+id/search"
+            style="@style/IconButton"
+            android:layout_marginStart="4dp"
+            android:contentDescription="@string/search"
+            android:src="@drawable/ic_search"
+            android:tint="@color/accent" />
+    </LinearLayout>
+
+    <LinearLayout
+        style="@style/Row"
+        android:gravity="bottom">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/Text.Label"
+                android:labelFor="@+id/latitude"
+                android:maxLines="1"
+                android:text="@string/latitude" />
+
+            <EditText
+                android:id="@+id/latitude"
+                style="@style/Field.Line"
+                android:imeOptions="actionNext" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/Text.Label"
+                android:labelFor="@+id/longitude"
+                android:maxLines="1"
+                android:text="@string/longitude" />
+
+            <EditText
+                android:id="@+id/longitude"
+                style="@style/Field.Line"
+                android:imeOptions="actionNext" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        style="@style/Text.Label"
+        android:labelFor="@+id/altitude"
+        android:text="@string/altitude" />
+
+    <EditText
+        android:id="@+id/altitude"
+        style="@style/Field.Line"
+        android:imeOptions="actionNext" />
+
+    <TextView
+        style="@style/Text.Label"
+        android:labelFor="@+id/address"
+        android:text="@string/address" />
+
+    <EditText
+        android:id="@+id/address"
+        style="@style/Field"
+        android:inputType="textMultiLine|textCapSentences"
+        android:maxLines="4" />
+</LinearLayout>

@@ -1,4 +1,168 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">GPS Photo Stamp</string>
+    <string name="app_name" translatable="false">GPS Photo Stamp</string>
+
+    <!-- Frame -->
+    <string name="title">GPS Photo Stamp</string>
+    <string name="tab_camera">Camera</string>
+    <string name="tab_editor">Import / Edit</string>
+    <string name="tab_gallery">Gallery</string>
+    <string name="other_language">हिन्दी</string>
+    <string name="settings">Settings</string>
+    <string name="update">Update</string>
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="apply">Apply</string>
+    <string name="try_again">Try again</string>
+    <string name="allow">Allow</string>
+    <string name="no_app">No app on this phone can open this</string>
+
+    <!-- Camera -->
+    <string name="gps_searching">Searching for GPS…</string>
+    <string name="gps_off">Location is off. Tap to switch on</string>
+    <string name="gps_permission">Allow location</string>
+    <string name="gps_weak">GPS weak ±%1$d m</string>
+    <string name="gps_locked">GPS locked ±%1$d m</string>
+    <string name="gps_custom">Chosen place</string>
+    <string name="flash_auto">Flash: auto</string>
+    <string name="flash_on">Flash: on</string>
+    <string name="flash_off">Flash: off</string>
+    <string name="switch_camera">Switch camera</string>
+    <string name="edit_place_time">Place / time</string>
+    <string name="take_photo">Take photo</string>
+    <string name="saved">Photo saved to the gallery</string>
+    <string name="saved_without_gps">Photo saved without a GPS position</string>
+    <string name="storage_full">The phone\'s storage is full. The photo was not saved.</string>
+    <string name="save_failed">The photo could not be saved</string>
+    <string name="capture_failed">No photo was taken. Please try again.</string>
+    <string name="camera_permission_needed">Allow the camera to take photos. With location allowed, the GPS position is put on them.</string>
+    <string name="camera_unavailable">The camera is not available right now. Another app may be using it.</string>
+    <string name="no_camera">No camera was found on this phone</string>
+
+    <!-- Own place and time for the camera -->
+    <string name="own_title">Place and time for the camera</string>
+    <string name="custom_place">Use a place I choose</string>
+    <string name="custom_place_off">Off: live GPS</string>
+    <string name="custom_time">Use a time I choose</string>
+    <string name="custom_time_off">Off: the present time</string>
+
+    <!-- Place form -->
+    <string name="use_current_gps">Current GPS</string>
+    <string name="pick_on_map">Pick on map</string>
+    <string name="search_hint">Search a place (India Gate, Delhi)</string>
+    <string name="search">Search</string>
+    <string name="choose_place">Which place?</string>
+    <string name="latitude">Latitude</string>
+    <string name="longitude">Longitude</string>
+    <string name="altitude">Altitude (m)</string>
+    <string name="address">Address</string>
+    <string name="note">Note (optional)</string>
+    <string name="place_not_found">Place not found. Check the internet or enter the coordinates.</string>
+    <string name="no_geocoder">This phone has no service for searching places. Please use the map.</string>
+    <string name="gps_not_ready">No recent GPS position yet</string>
+    <string name="invalid_coordinates">Enter a latitude from -90 to 90 and a longitude from -180 to 180</string>
+
+    <!-- Editor -->
+    <string name="import_photo">Choose a photo from the gallery</string>
+    <string name="pick_prompt">Import any photo</string>
+    <string name="pick_sub_prompt">Add or change GPS position, address, date and time, also on photos that have none</string>
+    <string name="exif_gps_found">✓ This photo has a GPS position</string>
+    <string name="exif_gps_missing">⚠ This photo has no GPS position</string>
+    <string name="exif_gps_hidden">⚠ No GPS position. Android may be hiding it: tap here to allow reading it, then choose the photo again.</string>
+    <string name="exif_time_missing">The photo does not say when it was taken. The present time is used.</string>
+    <string name="photo_unreadable">This file could not be opened as a photo</string>
+    <string name="photo_gps_title">Read the photo\'s GPS position?</string>
+    <string name="photo_gps_text">Android hides the GPS position in photos from other apps. To read it, Android will now ask about access to photos and videos; please choose “Allow all”.\n\nEven then this app only sees the photos you pick yourself.</string>
+    <string name="go_on">Go on</string>
+    <string name="without_gps">Without GPS</string>
+    <string name="weather_title">Weather (optional)</string>
+    <string name="fetch_weather">Fetch</string>
+    <string name="wind">Wind (km/h)</string>
+    <string name="pressure">Pressure (hPa)</string>
+    <string name="humidity">Humidity (%)</string>
+    <string name="temperature">Temperature (°C)</string>
+    <string name="weather_failed">No weather was found for this place and time</string>
+    <string name="time_title">Date and time</string>
+    <string name="pick_date">Date</string>
+    <string name="pick_time">Time</string>
+    <string name="now">Now</string>
+    <string name="save_photo">Save stamped photo</string>
+    <string name="saving">Saving…</string>
+
+    <!-- Gallery -->
+    <string name="gallery_empty">No stamped photos yet</string>
+    <string name="gallery_empty_sub">Take a photo with the camera, or import one and stamp it</string>
+    <string name="photo_details">Photo details</string>
+    <string name="open_viewer">Open the photo full size</string>
+    <string name="detail_gps">GPS</string>
+    <string name="detail_altitude">Altitude</string>
+    <string name="detail_address">Address</string>
+    <string name="detail_note">Note</string>
+    <string name="detail_time">Time</string>
+    <string name="detail_no_time">not stored</string>
+    <string name="detail_method">Position from</string>
+    <string name="edit_photo">Edit place and time</string>
+    <string name="share">Share</string>
+    <string name="delete">Delete</string>
+    <string name="delete_title">Delete photo?</string>
+    <string name="delete_text">The photo is removed from the phone for good.</string>
+    <string name="delete_failed">The photo could not be deleted</string>
+
+    <!-- Map -->
+    <string name="map_hint">Move the map under the pin, or tap a spot</string>
+    <string name="use_this_place">Use this place</string>
+    <string name="style_street">Map</string>
+    <string name="style_road">Road</string>
+    <string name="style_satellite">Satellite</string>
+    <string name="zoom_in">Zoom in</string>
+    <string name="zoom_out">Zoom out</string>
+    <string name="my_location">My location</string>
+
+    <!-- Settings -->
+    <string name="section_stamp">Stamp</string>
+    <string name="position">Position</string>
+    <string name="position_bottom">Bottom</string>
+    <string name="position_top">Top</string>
+    <string name="theme">Colours</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_classic">Classic</string>
+    <string name="theme_light">Light</string>
+    <string name="coordinate_format">Coordinates</string>
+    <string name="format_decimal">Decimal</string>
+    <string name="format_dms">D° M\' S\"</string>
+    <string name="format_both">Both</string>
+    <string name="date_format">Date and time</string>
+    <string name="section_show">On the stamp</string>
+    <string name="show_address">Address</string>
+    <string name="show_coordinates">Coordinates</string>
+    <string name="show_altitude">Altitude</string>
+    <string name="show_time">Date and time</string>
+    <string name="show_weather">Weather</string>
+    <string name="show_note">Note</string>
+    <string name="section_photo">Photo</string>
+    <string name="show_stamp">Draw the stamp on the photo</string>
+    <string name="write_exif">Store GPS and time in the photo\'s EXIF data</string>
+    <string name="mirror_selfie">Save selfies mirrored, as in the preview</string>
+    <string name="section_update">App update</string>
+    <string name="version">Version %1$s</string>
+    <string name="check_update">Check for updates</string>
+    <string name="checking">Checking…</string>
+    <string name="up_to_date">You have the latest version</string>
+    <string name="update_available">Version %1$s is available</string>
+    <string name="update_check_failed">Could not check for updates. Check your internet connection.</string>
+    <string name="download_install">Download and install (%1$s MB)</string>
+    <string name="downloading">Downloading… %1$d%%</string>
+    <string name="install">Install</string>
+    <string name="install_permission">Allow this app to install updates, then tap Install</string>
+    <string name="update_failed">The update was not installed. The file did not pass the check, or the download broke off.</string>
+    <string name="open_github">Open on GitHub</string>
+    <string name="section_about">About</string>
+    <string name="about_text">Puts place, coordinates, time and weather on photos and into their EXIF data.</string>
+    <string name="privacy">No ads • No account • Your location only goes online to fetch the map, weather and address</string>
+    <string name="credits">Maps © OpenStreetMap contributors, © Esri • Weather: Open-Meteo.com</string>
+    <string name="share_app">Share the app (APK file)</string>
+    <string name="other_apps">More apps, offline and without ads</string>
+    <string name="fastplanpdf">Fast PDF viewer for large engineering plans and long documents</string>
+    <string name="fastplandwg">Light offline viewer for AutoCAD .dwg and .dxf with layers and measuring</string>
+    <string name="filesetu">File transfer between PC and Android over Wi-Fi, hotspot or USB, without internet</string>
 </resources>

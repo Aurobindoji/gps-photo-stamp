@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:focusableInTouchMode="true"
+        android:orientation="vertical"
+        android:paddingStart="22dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="22dp"
+        android:paddingBottom="6dp">
+
+        <TextView
+            style="@style/Text.Label"
+            android:layout_marginTop="0dp"
+            android:labelFor="@+id/note"
+            android:text="@string/note" />
+
+        <EditText
+            android:id="@+id/note"
+            style="@style/Field.Line"
+            android:inputType="textCapSentences" />
+
+        <Switch
+            android:id="@+id/customPlace"
+            style="@style/Toggle"
+            android:layout_marginTop="8dp"
+            android:text="@string/custom_place" />
+
+        <TextView
+            android:id="@+id/placeOff"
+            style="@style/Text.Dim"
+            android:text="@string/custom_place_off" />
+
+        <include
+            android:id="@+id/place"
+            layout="@layout/view_place_form"
+            android:visibility="gone" />
+
+        <Switch
+            android:id="@+id/customTime"
+            style="@style/Toggle"
+            android:layout_marginTop="8dp"
+            android:text="@string/custom_time" />
+
+        <TextView
+            android:id="@+id/timeOff"
+            style="@style/Text.Dim"
+            android:text="@string/custom_time_off" />
+
+        <LinearLayout
+            android:id="@+id/timeForm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/time"
+                style="@style/Text.Section"
+                android:layout_marginBottom="8dp"
+                android:textColor="@color/accent" />
+
+            <LinearLayout style="@style/Row">
+
+                <Button
+                    android:id="@+id/pickDate"
+                    style="@style/Button.Outline"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/pick_date" />
+
+                <Button
+                    android:id="@+id/pickTime"
+                    style="@style/Button.Outline"
+                    android:layout_width="0dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:text="@string/pick_time" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

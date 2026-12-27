@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- Has the shape of the photo, so the stamp sits exactly where it will be saved -->
+        <com.gpsphotostamp.app.ui.AspectFrame
+            android:id="@+id/viewfinder"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal">
+
+            <SurfaceView
+                android:id="@+id/preview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <com.gpsphotostamp.app.ui.StampView
+                android:id="@+id/stamp"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <View
+                android:id="@+id/blink"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:alpha="0"
+                android:background="#FFFFFF" />
+        </com.gpsphotostamp.app.ui.AspectFrame>
+
+        <TextView
+            android:id="@+id/gps"
+            style="@style/Pill"
+            android:layout_gravity="top|start"
+            android:layout_margin="10dp"
+            android:accessibilityLiveRegion="polite" />
+
+        <ImageButton
+            android:id="@+id/flash"
+            style="@style/IconButton.Round"
+            android:layout_gravity="top|end"
+            android:layout_margin="6dp"
+            android:contentDescription="@string/flash_auto"
+            android:src="@drawable/ic_flash_auto"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/notice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:layout_margin="28dp"
+            android:background="@drawable/panel_dim"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="20dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/noticeText"
+                style="@style/Text"
+                android:gravity="center"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/noticeButton"
+                style="@style/Button"
+                android:layout_width="wrap_content"
+                android:layout_marginTop="14dp" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <LinearLayout
+        style="@style/Row"
+        android:background="@color/bg"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:id="@+id/edit"
+            style="@style/Tab"
+            android:drawableTop="@drawable/ic_edit"
+            android:drawableTint="@color/accent"
+            android:text="@string/edit_place_time"
+            android:textColor="@color/text" />
+
+        <FrameLayout
+            android:layout_width="76dp"
+            android:layout_height="76dp">
+
+            <ImageButton
+                android:id="@+id/shutter"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/shutter"
+                android:contentDescription="@string/take_photo"
+                android:enabled="false" />
+
+            <ProgressBar
+                android:id="@+id/saving"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_gravity="center"
+                android:indeterminateTint="@color/bg"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/flip"
+            style="@style/Tab"
+            android:drawableTop="@drawable/ic_flip"
+            android:drawableTint="@color/text"
+            android:text="@string/switch_camera"
+            android:textColor="@color/text" />
+    </LinearLayout>
+</LinearLayout>

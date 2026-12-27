@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <LinearLayout
+        style="@style/Row"
+        android:background="@color/surface"
+        android:padding="4dp">
+
+        <ImageButton
+            android:id="@+id/back"
+            style="@style/IconButton"
+            android:contentDescription="@string/back"
+            android:src="@drawable/ic_back" />
+
+        <EditText
+            android:id="@+id/query"
+            style="@style/Field.Line"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:hint="@string/search_hint"
+            android:imeOptions="actionSearch"
+            android:inputType="textCapWords" />
+
+        <ImageButton
+            android:id="@+id/search"
+            style="@style/IconButton"
+            android:contentDescription="@string/search"
+            android:src="@drawable/ic_search"
+            android:tint="@color/accent" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <com.gpsphotostamp.app.ui.MapView
+            android:id="@+id/map"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <RadioGroup
+            android:id="@+id/style"
+            style="@style/Segments"
+            android:layout_width="wrap_content"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_margin="10dp" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="12dp"
+            android:orientation="vertical">
+
+            <ImageButton
+                android:id="@+id/locate"
+                style="@style/IconButton.Round"
+                android:contentDescription="@string/my_location"
+                android:src="@drawable/ic_locate" />
+
+            <ImageButton
+                android:id="@+id/zoomIn"
+                style="@style/IconButton.Round"
+                android:layout_marginTop="10dp"
+                android:contentDescription="@string/zoom_in"
+                android:src="@drawable/ic_plus" />
+
+            <ImageButton
+                android:id="@+id/zoomOut"
+                style="@style/IconButton.Round"
+                android:layout_marginTop="10dp"
+                android:contentDescription="@string/zoom_out"
+                android:src="@drawable/ic_minus" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/credit"
+            style="@style/Text"
+            android:layout_width="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:background="#C8FFFFFF"
+            android:paddingStart="6dp"
+            android:paddingTop="1dp"
+            android:paddingEnd="6dp"
+            android:paddingBottom="1dp"
+            android:textColor="#1E293B"
+            android:textSize="11sp" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/surface"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <TextView
+            style="@style/Text.Dim"
+            android:gravity="center"
+            android:text="@string/map_hint" />
+
+        <TextView
+            android:id="@+id/coordinates"
+            style="@style/Text.Section"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="10dp"
+            android:gravity="center"
+            android:textColor="@color/accent"
+            android:textIsSelectable="true" />
+
+        <Button
+            android:id="@+id/use"
+            style="@style/Button"
+            android:text="@string/use_this_place" />
+    </LinearLayout>
+</LinearLayout>

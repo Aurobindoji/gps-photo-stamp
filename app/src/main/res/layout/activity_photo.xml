@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <LinearLayout
+        style="@style/Row"
+        android:background="@color/surface"
+        android:padding="2dp">
+
+        <ImageButton
+            android:id="@+id/back"
+            style="@style/IconButton"
+            android:contentDescription="@string/back"
+            android:src="@drawable/ic_back" />
+
+        <TextView
+            style="@style/Text.Title"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:accessibilityHeading="true"
+            android:text="@string/photo_details" />
+
+        <ImageButton
+            android:id="@+id/share"
+            style="@style/IconButton"
+            android:contentDescription="@string/share"
+            android:src="@drawable/ic_share" />
+
+        <ImageButton
+            android:id="@+id/delete"
+            style="@style/IconButton"
+            android:contentDescription="@string/delete"
+            android:src="@drawable/ic_delete"
+            android:tint="@color/danger" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/photo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:adjustViewBounds="true"
+                android:background="#000000"
+                android:contentDescription="@string/open_viewer"
+                android:foreground="@drawable/touch"
+                android:minHeight="200dp" />
+
+            <TextView
+                android:id="@+id/name"
+                style="@style/Text.Dim"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginEnd="16dp"
+                android:textIsSelectable="true" />
+
+            <TextView
+                android:id="@+id/details"
+                style="@style/Text"
+                android:layout_margin="16dp"
+                android:lineSpacingMultiplier="1.35"
+                android:textIsSelectable="true" />
+        </LinearLayout>
+    </ScrollView>
+
+    <Button
+        android:id="@+id/edit"
+        style="@style/Button"
+        android:layout_margin="12dp"
+        android:text="@string/edit_photo" />
+</LinearLayout>

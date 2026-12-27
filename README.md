@@ -1,136 +1,148 @@
 # GPS Photo Stamp (GPS फोटो स्टाम्प)
 
-[हिन्दी](#-हनद-hindi) | [English](#-english)
+[हिन्दी](#-हिन्दी) | [English](#-english)
 
----
+## 🇮🇳 हिन्दी
 
-## 🇮🇳 हिन्दी (Hindi)
+**GPS Photo Stamp** एक हल्का Android कैमरा और फोटो स्टाम्प ऐप है। यह फोटो पर नक्शा, पता, निर्देशांक, तारीख-समय और मौसम लगाता है, और यही जानकारी फोटो के EXIF डेटा में भी लिखता है। गैलरी की पुरानी फोटो पर भी यह सब जोड़ा या बदला जा सकता है।
 
-**GPS Photo Stamp** एक नेटिव Android (Kotlin + Jetpack Compose) कैमरा और फोटो स्टाम्प ऐप है जो फोटो खींचते समय लोकेशन, मैप थंबनेल, तारीख-समय (Timestamp) और मौसम का विवरण स्टाम्प करता है — साथ ही गैलरी से पुरानी या बिना GPS वाली किसी भी फोटो को इम्पोर्ट करके उस पर जियोलोकेशन व टाइमस्टाम्प जोड़ने या एडिट करने की सुविधा देता है।
+### विशेषताएँ
 
-### मुख्य विशेषताएँ
-- **लाइव GPS कैमरा (`Camera2 API`)**:
-  - फ्रंट/बैक कैमरा स्विच, फ्लैश (Auto / On / Off), और स्क्रीन पर लाइव GPS स्टाम्प प्रीव्यू (HUD)।
-  - फोटो खींचने से पहले भी कस्टम लोकेशन या कस्टम तारीख-समय सेट किया जा सकता है।
-- **गैलरी से इम्पोर्ट व एडिट (`इम्पोर्ट / एडिट` टैब)**:
-  - फ़ोन की गैलरी से कोई भी फोटो इम्पोर्ट करें — ऐप मौजूद EXIF मेटाडेटा अपने-आप पढ़ लेता है और बताता है कि GPS/टाइमस्टाम्प है या नहीं।
-  - **जियोलोकेशन एडिट**: वर्तमान GPS लें, शहर/जगह खोजें, इंटरैक्टिव मैप पर टैप/ड्रैग करके पिन सेट करें, या सीधे Latitude / Longitude / Altitude / Address टाइप करें।
-  - **टाइमस्टाम्प एडिट**: Date Picker, Time Picker, और "अभी का समय" बटन से तारीख-समय बदलें।
-- **नेटिव इंटरैक्टिव मैप पिकर (बिना किसी API Key के)**:
-  - **Map** (OSM France डिटेल्ड स्ट्रीट मैप), **Road** (ArcGIS World Street Map), और **Satellite** (ArcGIS World Imagery) — तीनों व्यू बिना किसी वॉटरमार्क के।
-  - ड्रैग/पैन, टैप-टू-पिन, `+`/`−` ज़ूम, और मैप के अंदर ही सर्च बॉक्स।
-- **प्रोफ़ेशनल GPS स्टाम्प कार्ड**:
-  - बाईं ओर असली मैप थंबनेल + गोल्डन-हेलो ब्लैक-एम्बर लोकेशन पिन।
-  - दाईं ओर पूरा पता (ऑटो **Plus Code** सहित), `Lat` / `Long` (7 दशमलव तक), तारीख + समय + टाइमज़ोन (`+0530`), और **Wind (km/h)**, **Pressure (hPa)**, **Humidity (%)**, **Temperature (°C)** (Open-Meteo से ऑटो-फ़ेच + एडिटेबल)।
-- **असली EXIF मेटाडेटा**:
-  - सेव की गई हर JPEG फ़ाइल में मानक EXIF टैग्स (`GPSLatitude`, `GPSLongitude`, `GPSAltitude`, `GPSDateStamp`, `GPSTimeStamp`, `DateTimeOriginal`) लिखे जाते हैं।
-- **इन-ऐप गैलरी और द्विभाषी UI**:
-  - `Pictures/GPSPhotoStamp` में सेव हुई फोटो देखें, उनका EXIF विवरण जांचें, शेयर करें, हटाएं, या दोबारा एडिटर में खोलें।
-  - टॉप बार से 1-टैप में **हिन्दी / English** भाषा बदलें।
-- **त्योहार वाले icon:** होली, दिवाली, ईद, क्रिसमस और नए साल पर (एक दिन पहले और त्योहार के दिन) ऐप का icon अपने-आप त्योहार वाला हो जाता है, बिना internet के, फिर सामान्य हो जाता है।
+- **लाइव GPS कैमरा**
+  - स्क्रीन पर स्टाम्प ठीक वैसा ही दिखता है जैसा सेव होगा, फ़ोन आड़ा पकड़ने पर भी।
+  - फ़्लैश (ऑटो / चालू / बंद), आगे-पीछे का कैमरा, और एक फोटो सेव होते-होते अगली खींचने की सुविधा।
+  - जगह, समय और नोट तीनों अलग-अलग तय होते हैं। सिर्फ़ नोट लिखने से GPS या घड़ी नहीं रुकती।
+  - 2 मिनट से पुरानी GPS लोकेशन फोटो पर कभी नहीं लगती।
+- **फोटो इम्पोर्ट और एडिट**
+  - फोटो का मौजूदा EXIF पढ़ता है और बताता है कि GPS और समय हैं या नहीं।
+  - जगह चुनने के तरीके: वर्तमान GPS, नाम से खोज, नक्शा, या `28.6139, 77.2090` जैसा जोड़ा चिपकाना।
+  - मौसम उसी घंटे का आता है जब फोटो खींची गई थी, चाहे फोटो वर्षों पुरानी हो।
+  - कैमरे का मॉडल, एक्सपोज़र जैसी मूल जानकारी नई फोटो में बनी रहती है।
+- **नक्शा**: नक्शा, सड़क और सैटेलाइट; बिना किसी API key के।
+- **गैलरी**: `Pictures/GPSPhotoStamp` की फोटो देखें, शेयर करें, हटाएँ या दोबारा एडिट करें।
+- **स्टाम्प सेटिंग्स**: रंग, स्थिति, निर्देशांक और तारीख का रूप, क्या-क्या दिखे; सब लाइव नमूने के साथ।
+- **हिन्दी / English** एक टैप में।
+- **त्योहार वाले आइकन**: होली, दिवाली, ईद, क्रिसमस और नए साल पर, एक दिन पहले से, बिना इंटरनेट के।
+- **समस्या की रिपोर्ट (log)**: किसी फ़ोन पर ऐप ठीक न चले तो सेटिंग्स से log भेजें, फ़ाइल में सेव करें या पढ़ें। ऐप अचानक बंद हो जाए तो अगली बार खुलने पर खुद पूछता है।
 
-### APK डाउनलोड करें
-नवीनतम इंस्टॉल करने योग्य APK फ़ाइल [GitHub Releases](https://github.com/Aurobindoji/gps-photo-stamp/releases) पेज से डाउनलोड करें।
+### निजता और सुरक्षा
 
-### सोर्स से बिल्ड कैसे करें
-1. रिपॉज़िटरी क्लोन करें:
-   ```bash
-   git clone https://github.com/Aurobindoji/gps-photo-stamp.git
-   cd gps-photo-stamp
-   ```
-2. प्रोजेक्ट रूट में `local.properties` फ़ाइल बनाएं और अपना Android SDK पाथ जोड़ें:
-   ```properties
-   sdk.dir=C\:\\Path\\To\\Android\\Sdk
-   ```
-3. JDK 17 या JDK 21 तथा Gradle 8.14+ से बिल्ड करें:
-   ```bash
-   gradle testDebugUnitTest assembleDebug
-   ```
-4. तैयार APK यहाँ मिलेगा: `app/build/outputs/apk/debug/app-debug.apk`
+- कोई विज्ञापन नहीं, कोई account नहीं, कोई ट्रैकिंग नहीं।
+- लोकेशन सिर्फ़ नक्शा, मौसम और पता लाने के लिए इंटरनेट पर जाती है। मौसम के लिए उसे लगभग 1 किमी तक गोल कर दिया जाता है।
+- ऐप आपकी सभी फोटो नहीं देख सकता, सिर्फ़ वही जो आप चुनते हैं और जो उसने खुद बनाई हैं।
+- Log फ़ोन में ही रहता है और तभी बाहर जाता है जब आप उसे भेजें। उसमें फ़ोन का मॉडल, सेटिंग्स और कैमरा, GPS व सेव की जानकारी होती है; आपकी लोकेशन, पता, नोट या फोटो नहीं।
+- ऐप के अंदर से अपडेट तभी इंस्टॉल होता है जब फ़ाइल का आकार और SHA-256 सही हो, वह यही ऐप हो, नया वर्ज़न हो और उसी signing key से बना हो।
+
+| अनुमति | क्यों |
+| --- | --- |
+| कैमरा | फोटो खींचने के लिए |
+| लोकेशन | फोटो पर GPS लगाने के लिए, सिर्फ़ ऐप खुला रहने पर |
+| फोटो की लोकेशन (`ACCESS_MEDIA_LOCATION`) | चुनी हुई फोटो का GPS पढ़ने के लिए, वरना Android उसे छिपा देता है |
+| स्टोरेज (सिर्फ़ Android 9 और पुराने) | फोटो सेव करने के लिए |
+| ऐप इंस्टॉल करना | ऐप के अंदर से अपडेट के लिए |
+
+### डाउनलोड
+
+नवीनतम APK [GitHub Releases](https://github.com/Aurobindoji/gps-photo-stamp/releases) पर है। Android 7.0 या नया चाहिए।
+
+### सोर्स से बिल्ड
+
+JDK 17 और Android SDK 36 चाहिए। Gradle अलग से लगाने की ज़रूरत नहीं, wrapper साथ में है।
+
+```sh
+git clone https://github.com/Aurobindoji/gps-photo-stamp.git
+cd gps-photo-stamp
+```
+
+`local.properties` में SDK का पाथ लिखें, जैसे `sdk.dir=C\:\\Path\\To\\Android\\Sdk`, फिर (Windows में `gradlew.bat`):
+
+```sh
+./gradlew testDebugUnitTest assembleDebug
+```
+
+APK यहाँ मिलेगी: `app/build/outputs/apk/debug/app-debug.apk`। रिलीज़ साइन करने का तरीका [gradle/signing.gradle.kts](gradle/signing.gradle.kts) में लिखा है (`./gradlew signRelease`)। साथ में बनने वाली `GPSPhotoStamp-mapping.txt` सँभालकर रखें: किसी के भेजे log के पंक्ति-नंबर उसी से सोर्स कोड से मिलते हैं।
 
 ---
 
 ## 🇬🇧 English
 
-**GPS Photo Stamp** is a native Android app built with **Kotlin** and **Jetpack Compose** that captures photos with an embedded map thumbnail, address, GPS coordinates, timestamp, and weather overlay — and lets you import any existing photo from your Gallery (including photos without location or timestamp) to add or edit geolocation, timestamp, weather details, and standard EXIF metadata.
+**GPS Photo Stamp** is a light Android camera and photo stamp app. It puts a map, address, coordinates, date, time and weather on photos and writes the same facts into their EXIF data. It can also add or change all of this on existing photos.
 
-### Key Features
-- **Live GPS Camera (`Camera2 API`)**:
-  - Front/back camera toggle, flash control (Auto / On / Off), and real-time GPS & timestamp HUD preview.
-  - Supports overriding location or timestamp before capture, with 1-tap reset back to live GPS & clock.
-- **Gallery Import & Metadata Editor**:
-  - Pick any photo from your device Gallery; automatically detects existing EXIF GPS & `DateTimeOriginal` metadata (and alerts if missing).
-  - **Edit Geolocation**: Use current GPS, search places/cities via `Geocoder`, pick interactively on the built-in map, or enter Latitude, Longitude, Altitude, Address, and custom notes manually.
-  - **Edit Timestamp**: Native Date Picker, Time Picker, quick "Now" button, and selectable date/time formats.
-- **Native Interactive Tile Map Picker (Zero API Key Required)**:
-  - 100% native Jetpack Compose slippy map with smooth drag-to-pan, tap-to-pin, `+`/`−` zoom, and in-map place search.
-  - Switch between **Map** (OSM France detailed streets), **Road** (ArcGIS World Street Map), and **Satellite** (ArcGIS World Imagery) — all watermark-free.
-- **Rich Visual Stamp Overlay**:
-  - Left side: Real stitched map thumbnail centered on the photo's coordinates with a golden-halo black-and-amber map pin.
-  - Right side: Translucent dark card with full address (auto-generated **Plus Code**), 2-column `Lat` / `Long`, 3-column `Date  Time  Timezone`, and 2×2 **Wind**, **Pressure**, **Humidity**, **Temperature** metrics (auto-fetched via keyless Open-Meteo API and manually editable).
-  - Configurable position (Top/Bottom), theme (Dark / Classic / Light), coordinate format (Decimal / DMS / Both), visual watermark toggle, and EXIF write toggle.
-- **Standard EXIF GPS & DateTime Writing**:
-  - Writes standard `ExifInterface` tags (`TAG_GPS_LATITUDE`, `TAG_GPS_LONGITUDE`, `TAG_GPS_ALTITUDE`, `TAG_GPS_DATESTAMP`, `TAG_GPS_TIMESTAMP`, `TAG_DATETIME_ORIGINAL`) into saved JPEGs in `Pictures/GPSPhotoStamp`.
-- **In-App Gallery & Bilingual UI**:
-  - Inspect EXIF details, share, delete, or re-open any saved photo in the editor.
-  - Instant 1-tap **Hindi (हिन्दी) / English** UI toggle in the top bar.
-- **Festival icons:** around Holi, Diwali, Eid, Christmas and New Year (the day before and the day itself) the launcher icon changes to a festival version by itself, offline, and goes back afterwards.
+### Features
 
-### Download APK
-Download the latest prebuilt APK from the [GitHub Releases](https://github.com/Aurobindoji/gps-photo-stamp/releases) page.
+- **Live GPS camera**
+  - The stamp on the screen is exactly what will be saved, also when the phone is held sideways.
+  - Flash (auto / on / off), front and back camera, and the next photo can be taken while the last one is still being saved.
+  - Place, time and note are set independently. Adding a note never stops GPS or the clock.
+  - A GPS position older than 2 minutes is never put on a photo.
+- **Import and edit**
+  - Reads a photo's EXIF data and says whether it has a position and a time.
+  - Set the place from the current GPS, by name, on the map, or by pasting a pair such as `28.6139, 77.2090`.
+  - The weather is that of the hour the photo was taken, even years ago.
+  - Camera model, exposure and similar details are kept in the new photo.
+- **Map**: street, road and satellite views, without any API key.
+- **Gallery**: view, share, delete or edit the photos in `Pictures/GPSPhotoStamp`.
+- **Stamp settings**: colours, position, coordinate and date formats and contents, with a live sample.
+- **Hindi / English** with one tap.
+- **Festival icons** for Holi, Diwali, Eid, Christmas and New Year, from the day before, offline.
+- **Problem log**: when the app does not work properly on a phone, send the log from the settings, save it as a file or read it. After a crash the app offers it by itself the next time it is opened.
 
-### Tech Stack & Project Structure
-- **Language & UI**: Kotlin 2.2, Jetpack Compose (Material 3), Coroutines
-- **Android APIs**: Camera2 API, `LocationManager` + `Geocoder`, `android.media.ExifInterface`, `MediaStore`, `Canvas` / `StaticLayout`
-- **External Free Services (No API Key Needed)**:
-  - Map tiles: OSM France, ArcGIS World Street Map, ArcGIS World Imagery
-  - Weather: Open-Meteo Forecast API
+### Privacy and security
+
+- No ads, no account, no tracking.
+- The location only goes online to fetch the map, the weather and the address. For the weather it is rounded to about 1 km.
+- The app cannot see all your photos, only the ones you pick and the ones it made itself.
+- The problem log stays on the phone until you send it. It holds the phone model, the settings and what the camera, GPS and saving did, but not your location, address, note or photos.
+- An in-app update is only installed when its size and SHA-256 sum are right, it is this app, it is newer, and it comes from the same signer.
+
+| Permission | Why |
+| --- | --- |
+| Camera | To take photos |
+| Location | To put GPS on photos, only while the app is open |
+| Location in photos (`ACCESS_MEDIA_LOCATION`) | To read the GPS data of a photo you pick, which Android hides otherwise |
+| Storage (Android 9 and older only) | To save photos |
+| Install apps | For updates from inside the app |
+
+### Download
+
+The latest APK is on [GitHub Releases](https://github.com/Aurobindoji/gps-photo-stamp/releases). It needs Android 7.0 or later.
+
+### Build from source
+
+You need JDK 17 and Android SDK 36. Gradle comes with the project.
+
+```sh
+git clone https://github.com/Aurobindoji/gps-photo-stamp.git
+cd gps-photo-stamp
+```
+
+Put the SDK path into `local.properties`, for example `sdk.dir=/path/to/Android/Sdk`, then:
+
+```sh
+./gradlew testDebugUnitTest assembleDebug
+```
+
+The APK is `app/build/outputs/apk/debug/app-debug.apk`. The tests in `app/src/androidTest` need a phone or an emulator: `./gradlew connectedDebugAndroidTest`. How to sign a release is described in [gradle/signing.gradle.kts](gradle/signing.gradle.kts) (`./gradlew signRelease`). Keep the `GPSPhotoStamp-mapping.txt` it writes beside the APK: it translates the line numbers in a log that somebody sends back to those of the source code.
+
+### How it is built
+
+Kotlin with Android's own views, Camera2 and coroutines. There are only two libraries: `kotlinx-coroutines` and `androidx.exifinterface` (for reading EXIF data).
 
 ```text
 app/src/main/java/com/gpsphotostamp/app/
-├── MainActivity.kt                      # Navigation, permissions, Hindi/English switch
-├── camera/Camera2Controller.kt          # Camera2 preview, flash, lens flip, capture
-├── model/StampModels.kt                 # Data models & stamp configuration
-├── ui/
-│   ├── AppStrings.kt                    # Bilingual Hindi & English strings
-│   ├── components/
-│   │   ├── InteractiveMapPickerDialog.kt # Native Compose slippy tile map picker
-│   │   ├── StampConfigDialog.kt         # Stamp style & field toggles
-│   │   └── StampOverlayCard.kt          # Live Compose stamp preview card
-│   └── screens/
-│       ├── CameraCaptureScreen.kt       # Live GPS camera + override dialog
-│       ├── PhotoEditorScreen.kt         # Gallery import, geo/time/weather editor
-│       └── SavedGalleryScreen.kt        # Saved photos grid & EXIF inspector
-└── util/
-    ├── ExifMetadataManager.kt           # Read & write standard EXIF GPS/DateTime
-    ├── GalleryRepository.kt             # MediaStore query, share, delete
-    ├── GeoFormatUtils.kt                # DMS/decimal/EXIF formatting & validation
-    ├── LocationTracker.kt               # GPS/Network/Fused tracking & geocoding
-    ├── MapTileFetcher.kt                # Multi-provider tile fetcher & Web Mercator math
-    ├── PhotoStampRenderer.kt            # High-res Canvas stamp rendering & saving
-    ├── PlusCodeUtils.kt                 # Pure-Kotlin Open Location Code encoder
-    └── WeatherFetcher.kt                # Keyless Open-Meteo weather client
+├── core/       Rules without any Android code, all covered by JVM tests:
+│               coordinates, Plus Codes, EXIF writing, GPS rules, stamp text,
+│               weather requests, release checks, festival dates, problem log
+├── data/       Location, addresses, weather, map tiles, photo storage, settings, updates,
+│               the report with the problem log
+├── camera/     Camera2 on a thread of its own
+├── stamp/      Draws the stamp (for the preview and the saved photo alike) and saves photos
+├── ui/         The screens
+├── MainActivity.kt        The three tabs
+├── FestivalIcon.kt        Launcher icons around festivals
+└── ShareProvider.kt       Shares the app's own APK file and the problem log, and nothing else
 ```
 
-### Build from Source
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/Aurobindoji/gps-photo-stamp.git
-   cd gps-photo-stamp
-   ```
-2. Create `local.properties` in the project root with your Android SDK path:
-   ```properties
-   sdk.dir=/path/to/Android/Sdk
-   ```
-3. Run unit tests and assemble the debug APK (requires JDK 17+ and Android SDK 36):
-   ```bash
-   gradle testDebugUnitTest assembleDebug
-   ```
-4. Output APK path: `app/build/outputs/apk/debug/app-debug.apk`
+### Credits
 
-### Permissions Used
-- `CAMERA` — Live photo capture
-- `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` — GPS coordinates & reverse geocoding
-- `ACCESS_MEDIA_LOCATION` — Preserving original EXIF GPS coordinates when importing photos on Android 10+
-- `READ_MEDIA_IMAGES` / `READ_EXTERNAL_STORAGE` — Browsing and importing gallery photos
-- `INTERNET` / `ACCESS_NETWORK_STATE` — Loading map tiles, place search, and weather data
+Maps © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors and © Esri. Weather by [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). Interface icons are based on Google's Material icons (Apache 2.0).

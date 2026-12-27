@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Frame -->
+    <string name="title">GPS फोटो स्टाम्प</string>
+    <string name="tab_camera">कैमरा</string>
+    <string name="tab_editor">इम्पोर्ट / एडिट</string>
+    <string name="tab_gallery">गैलरी</string>
+    <string name="other_language">EN</string>
+    <string name="settings">सेटिंग्स</string>
+    <string name="update">अपडेट</string>
+    <string name="back">वापस</string>
+    <string name="cancel">रद्द करें</string>
+    <string name="apply">लागू करें</string>
+    <string name="try_again">फिर कोशिश करें</string>
+    <string name="allow">अनुमति दें</string>
+    <string name="no_app">इसे खोलने वाला कोई ऐप फ़ोन में नहीं है</string>
+
+    <!-- Camera -->
+    <string name="gps_searching">GPS खोजा जा रहा है…</string>
+    <string name="gps_off">लोकेशन बंद है, चालू करने के लिए छुएँ</string>
+    <string name="gps_permission">लोकेशन की अनुमति दें</string>
+    <string name="gps_weak">GPS कमज़ोर ±%1$d मी</string>
+    <string name="gps_locked">GPS लॉक ±%1$d मी</string>
+    <string name="gps_custom">चुनी हुई जगह</string>
+    <string name="flash_auto">फ़्लैश: ऑटो</string>
+    <string name="flash_on">फ़्लैश: चालू</string>
+    <string name="flash_off">फ़्लैश: बंद</string>
+    <string name="switch_camera">कैमरा बदलें</string>
+    <string name="edit_place_time">जगह / समय</string>
+    <string name="take_photo">फोटो खींचें</string>
+    <string name="saved">फोटो गैलरी में सेव हो गई</string>
+    <string name="saved_without_gps">फोटो बिना GPS लोकेशन के सेव हुई</string>
+    <string name="storage_full">फ़ोन का स्टोरेज भर गया है। फोटो सेव नहीं हुई।</string>
+    <string name="save_failed">फोटो सेव नहीं हो सकी</string>
+    <string name="capture_failed">फोटो नहीं खिंची। फिर कोशिश करें।</string>
+    <string name="camera_permission_needed">फोटो खींचने के लिए कैमरे की अनुमति दें। लोकेशन की अनुमति देने पर फोटो पर GPS भी लगेगा।</string>
+    <string name="camera_unavailable">कैमरा अभी नहीं मिल रहा। शायद कोई दूसरा ऐप उसे इस्तेमाल कर रहा है।</string>
+    <string name="no_camera">इस फ़ोन में कैमरा नहीं मिला</string>
+
+    <!-- Own place and time for the camera -->
+    <string name="own_title">कैमरे के लिए जगह और समय</string>
+    <string name="custom_place">अपनी चुनी जगह लगाएँ</string>
+    <string name="custom_place_off">बंद: लाइव GPS</string>
+    <string name="custom_time">अपना चुना समय लगाएँ</string>
+    <string name="custom_time_off">बंद: अभी का समय</string>
+
+    <!-- Place form -->
+    <string name="use_current_gps">वर्तमान GPS</string>
+    <string name="pick_on_map">मैप से चुनें</string>
+    <string name="search_hint">जगह खोजें (India Gate, Delhi)</string>
+    <string name="search">खोजें</string>
+    <string name="choose_place">कौन-सी जगह?</string>
+    <string name="latitude">अक्षांश (Latitude)</string>
+    <string name="longitude">देशांतर (Longitude)</string>
+    <string name="altitude">ऊँचाई (मीटर)</string>
+    <string name="address">पता</string>
+    <string name="note">नोट (वैकल्पिक)</string>
+    <string name="place_not_found">जगह नहीं मिली। इंटरनेट जाँचें या अक्षांश-देशांतर लिखें।</string>
+    <string name="no_geocoder">इस फ़ोन में जगह खोजने की सेवा नहीं है। मैप से चुनें।</string>
+    <string name="gps_not_ready">अभी ताज़ा GPS लोकेशन नहीं मिली</string>
+    <string name="invalid_coordinates">अक्षांश -90 से 90 और देशांतर -180 से 180 के बीच लिखें</string>
+
+    <!-- Editor -->
+    <string name="import_photo">गैलरी से फोटो चुनें</string>
+    <string name="pick_prompt">कोई भी फोटो इम्पोर्ट करें</string>
+    <string name="pick_sub_prompt">GPS लोकेशन, पता, तारीख और समय जोड़ें या बदलें, चाहे फोटो में पहले से हों या नहीं</string>
+    <string name="exif_gps_found">✓ इस फोटो में GPS लोकेशन है</string>
+    <string name="exif_gps_missing">⚠ इस फोटो में GPS लोकेशन नहीं है</string>
+    <string name="exif_gps_hidden">⚠ GPS लोकेशन नहीं मिली। हो सकता है Android उसे छिपा रहा हो: यहाँ छूकर अनुमति दें, फिर फोटो दोबारा चुनें।</string>
+    <string name="exif_time_missing">फोटो में खींचने का समय नहीं मिला, इसलिए अभी का समय लिया गया है।</string>
+    <string name="photo_unreadable">यह फ़ाइल फोटो के रूप में नहीं खुली</string>
+    <string name="photo_gps_title">फोटो की GPS लोकेशन पढ़ें?</string>
+    <string name="photo_gps_text">Android फोटो में दर्ज GPS लोकेशन दूसरे ऐप से छिपाता है। उसे पढ़ने के लिए Android अब फोटो और वीडियो की अनुमति पूछेगा; उसमें “सभी को अनुमति दें” चुनें।\n\nइसके बाद भी यह ऐप सिर्फ़ वही फोटो देख सकता है जो आप खुद चुनेंगे।</string>
+    <string name="go_on">आगे बढ़ें</string>
+    <string name="without_gps">बिना GPS</string>
+    <string name="weather_title">मौसम (वैकल्पिक)</string>
+    <string name="fetch_weather">लाएँ</string>
+    <string name="wind">हवा (km/h)</string>
+    <string name="pressure">दबाव (hPa)</string>
+    <string name="humidity">नमी (%)</string>
+    <string name="temperature">तापमान (°C)</string>
+    <string name="weather_failed">इस जगह और समय का मौसम नहीं मिला</string>
+    <string name="time_title">तारीख और समय</string>
+    <string name="pick_date">तारीख</string>
+    <string name="pick_time">समय</string>
+    <string name="now">अभी</string>
+    <string name="save_photo">स्टाम्प वाली फोटो सेव करें</string>
+    <string name="saving">सेव हो रही है…</string>
+
+    <!-- Gallery -->
+    <string name="gallery_empty">अभी कोई स्टाम्प वाली फोटो नहीं है</string>
+    <string name="gallery_empty_sub">कैमरे से फोटो खींचें, या कोई फोटो इम्पोर्ट करके स्टाम्प लगाएँ</string>
+    <string name="photo_details">फोटो का विवरण</string>
+    <string name="open_viewer">फोटो पूरे आकार में खोलें</string>
+    <string name="detail_gps">GPS</string>
+    <string name="detail_altitude">ऊँचाई</string>
+    <string name="detail_address">पता</string>
+    <string name="detail_note">नोट</string>
+    <string name="detail_time">समय</string>
+    <string name="detail_no_time">दर्ज नहीं</string>
+    <string name="detail_method">लोकेशन का स्रोत</string>
+    <string name="edit_photo">जगह और समय बदलें</string>
+    <string name="share">शेयर</string>
+    <string name="delete">हटाएँ</string>
+    <string name="delete_title">फोटो हटाएँ?</string>
+    <string name="delete_text">यह फोटो फ़ोन से हमेशा के लिए हट जाएगी।</string>
+    <string name="delete_failed">फोटो नहीं हट सकी</string>
+
+    <!-- Map -->
+    <string name="map_hint">मैप को पिन के नीचे खिसकाएँ या किसी जगह को छुएँ</string>
+    <string name="use_this_place">यह जगह चुनें</string>
+    <string name="style_street">नक्शा</string>
+    <string name="style_road">सड़क</string>
+    <string name="style_satellite">सैटेलाइट</string>
+    <string name="zoom_in">बड़ा करें</string>
+    <string name="zoom_out">छोटा करें</string>
+    <string name="my_location">मेरी लोकेशन</string>
+
+    <!-- Settings -->
+    <string name="section_stamp">स्टाम्प</string>
+    <string name="position">स्थिति</string>
+    <string name="position_bottom">नीचे</string>
+    <string name="position_top">ऊपर</string>
+    <string name="theme">रंग</string>
+    <string name="theme_dark">डार्क</string>
+    <string name="theme_classic">क्लासिक</string>
+    <string name="theme_light">लाइट</string>
+    <string name="coordinate_format">निर्देशांक</string>
+    <string name="format_decimal">दशमलव</string>
+    <string name="format_dms">D° M\' S\"</string>
+    <string name="format_both">दोनों</string>
+    <string name="date_format">तारीख और समय</string>
+    <string name="section_show">स्टाम्प पर क्या दिखे</string>
+    <string name="show_address">पता</string>
+    <string name="show_coordinates">निर्देशांक (Lat / Long)</string>
+    <string name="show_altitude">ऊँचाई</string>
+    <string name="show_time">तारीख और समय</string>
+    <string name="show_weather">मौसम</string>
+    <string name="show_note">नोट</string>
+    <string name="section_photo">फोटो</string>
+    <string name="show_stamp">फोटो पर स्टाम्प लगाएँ</string>
+    <string name="write_exif">GPS और समय फोटो के EXIF डेटा में भी लिखें</string>
+    <string name="mirror_selfie">सेल्फ़ी को शीशे जैसा (उल्टा) सेव करें</string>
+    <string name="section_update">ऐप अपडेट</string>
+    <string name="version">वर्ज़न %1$s</string>
+    <string name="check_update">अपडेट जाँचें</string>
+    <string name="checking">जाँच हो रही है…</string>
+    <string name="up_to_date">आपके पास सबसे नया वर्ज़न है</string>
+    <string name="update_available">वर्ज़न %1$s उपलब्ध है</string>
+    <string name="update_check_failed">अपडेट की जाँच नहीं हो सकी। इंटरनेट जाँचें।</string>
+    <string name="download_install">डाउनलोड और इंस्टॉल करें (%1$s MB)</string>
+    <string name="downloading">डाउनलोड हो रहा है… %1$d%%</string>
+    <string name="install">इंस्टॉल करें</string>
+    <string name="install_permission">इस ऐप को अपडेट इंस्टॉल करने की अनुमति दें, फिर “इंस्टॉल करें” छुएँ</string>
+    <string name="update_failed">अपडेट इंस्टॉल नहीं हुआ। फ़ाइल जाँच में सही नहीं निकली या डाउनलोड बीच में रुक गया।</string>
+    <string name="open_github">GitHub पर खोलें</string>
+    <string name="section_log">समस्या की रिपोर्ट (log)</string>
+    <string name="log_text">ऐप ठीक न चले तो log भेजें, उससे गड़बड़ी का पता चलता है। इसमें फ़ोन का मॉडल, सेटिंग्स और कैमरा, GPS व सेव की जानकारी होती है; आपकी लोकेशन, पता, नोट या फोटो नहीं। यह अपने आप कहीं नहीं जाता।</string>
+    <string name="log_send">Log भेजें</string>
+    <string name="log_save">Log सेव करें</string>
+    <string name="log_view">Log देखें</string>
+    <string name="log_saved">Log की फ़ाइल सेव हो गई</string>
+    <string name="log_failed">Log की फ़ाइल नहीं बन सकी</string>
+    <string name="crashed_title">पिछली बार ऐप अचानक बंद हो गया था</string>
+    <string name="crashed_text">Log से इसकी वजह पता चल सकती है। इसमें फ़ोन का मॉडल, सेटिंग्स और ऐप ने क्या किया यह होता है; आपकी लोकेशन, पता, नोट या फोटो नहीं।\n\nक्या आप log भेजना चाहेंगे?</string>
+    <string name="not_now">अभी नहीं</string>
+    <string name="close">बंद करें</string>
+    <string name="section_about">ऐप के बारे में</string>
+    <string name="about_text">फोटो पर और उसके EXIF डेटा में जगह, निर्देशांक, समय और मौसम लगाने वाला ऐप।</string>
+    <string name="privacy">कोई विज्ञापन नहीं • कोई account नहीं • आपकी लोकेशन सिर्फ़ नक्शा, मौसम और पता लाने के लिए इंटरनेट पर जाती है</string>
+    <string name="credits">नक्शा © OpenStreetMap contributors, © Esri • मौसम: Open-Meteo.com</string>
+    <string name="share_app">ऐप शेयर करें (APK फ़ाइल)</string>
+    <string name="other_apps">और ऐप, ऑफ़लाइन और बिना विज्ञापन</string>
+    <string name="fastplanpdf">बड़े इंजीनियरिंग प्लान और लंबी PDF के लिए तेज़ व्यूअर</string>
+    <string name="fastplandwg">लेयर और माप के साथ AutoCAD .dwg/.dxf का हल्का ऑफ़लाइन व्यूअर</string>
+    <string name="filesetu">बिना इंटरनेट Wi-Fi, हॉटस्पॉट या USB से PC और Android के बीच फ़ाइल ट्रांसफ़र</string>
+</resources>

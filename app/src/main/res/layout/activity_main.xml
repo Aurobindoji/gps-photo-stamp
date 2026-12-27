@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <LinearLayout
+        style="@style/Row"
+        android:layout_height="52dp"
+        android:background="@color/surface"
+        android:paddingStart="14dp"
+        android:paddingEnd="4dp">
+
+        <ImageView
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_pin"
+            android:tint="@color/accent" />
+
+        <TextView
+            style="@style/Text.Title"
+            android:layout_width="0dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:accessibilityHeading="true"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/title" />
+
+        <TextView
+            android:id="@+id/update"
+            style="@style/Pill"
+            android:layout_height="48dp"
+            android:background="@drawable/pill_card"
+            android:text="@string/update"
+            android:textColor="@color/ok"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/language"
+            style="@style/Pill"
+            android:layout_height="48dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/pill_card"
+            android:text="@string/other_language"
+            android:textColor="@color/accent" />
+
+        <ImageButton
+            android:id="@+id/settings"
+            style="@style/IconButton"
+            android:contentDescription="@string/settings"
+            android:src="@drawable/ic_settings" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/pages"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <LinearLayout
+        android:id="@+id/tabs"
+        style="@style/Row"
+        android:background="@color/surface">
+
+        <TextView
+            style="@style/Tab"
+            android:drawableTop="@drawable/ic_camera"
+            android:text="@string/tab_camera" />
+
+        <TextView
+            style="@style/Tab"
+            android:drawableTop="@drawable/ic_edit"
+            android:text="@string/tab_editor" />
+
+        <TextView
+            style="@style/Tab"
+            android:drawableTop="@drawable/ic_gallery"
+            android:text="@string/tab_gallery" />
+    </LinearLayout>
+</LinearLayout>

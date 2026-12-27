@@ -11,6 +11,7 @@
 - **लाइव GPS कैमरा**
   - स्क्रीन पर स्टाम्प ठीक वैसा ही दिखता है जैसा सेव होगा, फ़ोन आड़ा पकड़ने पर भी।
   - फ़्लैश (ऑटो / चालू / बंद), आगे-पीछे का कैमरा, और एक फोटो सेव होते-होते अगली खींचने की सुविधा।
+  - फोटो स्क्रीन के बटन से खींचें या फ़ोन के volume बटन से।
   - जगह, समय और नोट तीनों अलग-अलग तय होते हैं। सिर्फ़ नोट लिखने से GPS या घड़ी नहीं रुकती।
   - 2 मिनट से पुरानी GPS लोकेशन फोटो पर कभी नहीं लगती।
 - **फोटो इम्पोर्ट और एडिट**
@@ -73,6 +74,7 @@ APK यहाँ मिलेगी: `app/build/outputs/apk/debug/app-debug.apk`
 - **Live GPS camera**
   - The stamp on the screen is exactly what will be saved, also when the phone is held sideways.
   - Flash (auto / on / off), front and back camera, and the next photo can be taken while the last one is still being saved.
+  - Take photos with the button on the screen or with the phone's volume buttons.
   - Place, time and note are set independently. Adding a note never stops GPS or the clock.
   - A GPS position older than 2 minutes is never put on a photo.
 - **Import and edit**

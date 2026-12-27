@@ -61,7 +61,20 @@ cd gps-photo-stamp
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-APK यहाँ मिलेगी: `app/build/outputs/apk/debug/app-debug.apk`। रिलीज़ साइन करने का तरीका [gradle/signing.gradle.kts](gradle/signing.gradle.kts) में लिखा है (`./gradlew signRelease`)। साथ में बनने वाली `GPSPhotoStamp-mapping.txt` सँभालकर रखें: किसी के भेजे log के पंक्ति-नंबर उसी से सोर्स कोड से मिलते हैं।
+APK यहाँ मिलेगी: `app/build/outputs/apk/debug/app-debug.apk`।
+
+### रिलीज़ बनाना
+
+यह सिर्फ़ उस Windows PC पर होता है जहाँ `signing` फ़ोल्डर में असली चाबियाँ हैं। चाबियाँ GitHub पर कभी नहीं जातीं।
+
+1. रेपो के फ़ोल्डर में `git checkout main` और फिर `git pull` चलाएँ।
+2. `release.bat` पर डबल-क्लिक करें। यह ताज़ा `main` से टेस्ट और बिल्ड चलाता है, APK साइन करता है, और जाँचता है कि वह अभी जारी APK के ऊपर अपडेट की तरह लगेगी: वही ऐप, वही चाबियाँ, नया वर्ज़न। फिर फ़ाइलें GitHub की ड्राफ़्ट रिलीज़ में डाल देता है।
+3. `build\release` वाली APK को पिछले वर्ज़न वाले फ़ोन पर लगाकर देखें।
+4. ठीक चले तो `release.bat publish` चलाएँ। लोगों को अपडेट इसके बाद ही दिखता है।
+
+GitHub CLI में login (`gh auth login`) हो तो फ़ाइलें अपने आप पहुँचती हैं, नहीं तो सही पेज और फ़ोल्डर खुल जाते हैं। APK के साथ जाने वाली mapping फ़ाइल से किसी के भेजे log के पंक्ति-नंबर सोर्स कोड से मिलते हैं; तरीका [gradle/signing.gradle.kts](gradle/signing.gradle.kts) में है।
+
+अगली रिलीज़ से पहले `app/build.gradle.kts` में `versionCode` और `versionName` बढ़ाएँ और [CHANGELOG.md](CHANGELOG.md) में उस वर्ज़न का हिस्सा जोड़ें। ड्राफ़्ट के नोट वहीं से बनते हैं।
 
 ---
 
@@ -124,7 +137,20 @@ Put the SDK path into `local.properties`, for example `sdk.dir=/path/to/Android/
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-The APK is `app/build/outputs/apk/debug/app-debug.apk`. The tests in `app/src/androidTest` need a phone or an emulator: `./gradlew connectedDebugAndroidTest`. How to sign a release is described in [gradle/signing.gradle.kts](gradle/signing.gradle.kts) (`./gradlew signRelease`). Keep the `GPSPhotoStamp-mapping.txt` it writes beside the APK: it translates the line numbers in a log that somebody sends back to those of the source code.
+The APK is `app/build/outputs/apk/debug/app-debug.apk`. The tests in `app/src/androidTest` need a phone or an emulator: `./gradlew connectedDebugAndroidTest`.
+
+### Make a release
+
+This only works on the Windows PC that has the real keys in the folder `signing`. The keys never go to GitHub.
+
+1. In the project folder run `git checkout main` and then `git pull`.
+2. Double-click `release.bat`. It takes the newest `main`, runs the tests and the build, signs the APK and checks that it will update the one released now: same app, same keys, newer version. Then it puts the files into the draft release on GitHub.
+3. Install the APK from `build\release` on a phone that has the version before.
+4. If all is well, run `release.bat publish`. Only then do people see the update.
+
+With GitHub CLI signed in (`gh auth login`) the files are uploaded; otherwise the right page and folder open. The mapping file beside the APK translates the line numbers in a log that somebody sends back to those of the source code, as described in [gradle/signing.gradle.kts](gradle/signing.gradle.kts).
+
+Before the next release, raise `versionCode` and `versionName` in `app/build.gradle.kts` and add that version to [CHANGELOG.md](CHANGELOG.md). The notes of the draft come from there.
 
 ### How it is built
 

@@ -71,6 +71,7 @@ val sdk: String? = System.getenv("ANDROID_HOME") ?: rootProject.file("local.prop
 tasks.register<SignRelease>("signRelease") {
     group = "build"
     description = "Builds the release APK and signs it with the release keys."
+    outputs.upToDateWhen { false }          // Gradle does not watch the keys and would skip this when only they changed
     dependsOn("assembleRelease")
     unsignedApk.set(layout.buildDirectory.file("outputs/apk/release/app-release-unsigned.apk"))
     mapping.set(layout.buildDirectory.file("outputs/mapping/release/mapping.txt"))

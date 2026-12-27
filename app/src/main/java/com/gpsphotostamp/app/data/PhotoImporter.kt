@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.DocumentsContract
 import android.provider.MediaStore
+import com.gpsphotostamp.app.core.LogText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -41,22 +42,29 @@ class PhotoImporter(private val context: Context) {
                     if (total > MAX_BYTES) throw IOException("File too large")
                     output.write(buffer, 0, n)
                 }
+                AppLog.i(TAG, "Photo copied, ${total / 1024} KB, position readable $seesPosition")
             }
         }
         file
     }
 
     private fun open(uri: Uri): InputStream {
+        val problems = ArrayList<Exception>()
         for (candidate in originals(uri) + uri) {
+            // After an error the next way is tried
             try {
                 context.contentResolver.openInputStream(candidate)?.let { return it }
-            } catch (_: IOException) {
-                // Try the next way
-            } catch (_: SecurityException) {
-            } catch (_: UnsupportedOperationException) {
-            } catch (_: IllegalArgumentException) {
+            } catch (e: IOException) {
+                problems += e
+            } catch (e: SecurityException) {
+                problems += e
+            } catch (e: UnsupportedOperationException) {
+                problems += e
+            } catch (e: IllegalArgumentException) {
+                problems += e
             }
         }
+        AppLog.w(TAG, "Photo from ${uri.authority} cannot be opened: ${problems.joinToString { LogText.brief(it) }}")
         throw IOException("Photo cannot be opened")
     }
 
@@ -72,6 +80,7 @@ class PhotoImporter(private val context: Context) {
     }
 
     private companion object {
+        const val TAG = "PhotoImporter"
         const val MAX_BYTES = 120L * 1024 * 1024
     }
 }

@@ -8,9 +8,9 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.os.Build
-import android.util.Log
 import com.gpsphotostamp.app.BuildConfig
 import com.gpsphotostamp.app.app
+import com.gpsphotostamp.app.core.LogText
 import com.gpsphotostamp.app.core.Release
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -72,10 +72,10 @@ class Updater(
     private suspend fun latest(): Release? = try {
         Release.parse(String(http.get(Release.API_URL, MAX_ANSWER_BYTES, "application/vnd.github+json")))
     } catch (e: IOException) {
-        Log.i(TAG, "No update information", e)
+        AppLog.i(TAG, "No update information: ${LogText.brief(e)}")
         null
     } catch (e: JSONException) {
-        Log.w(TAG, "Unexpected update information", e)
+        AppLog.w(TAG, "Unexpected update information", e)
         null
     }
 
@@ -104,9 +104,12 @@ class Updater(
             val sum = http.download(wanted.url, part, wanted.size, { Release.mayDownloadFrom(it) }) { percent ->
                 _state.compareAndSetDownloading(release, percent)
             }
-            sum == wanted.sha256 && isOurUpdate(part) && part.renameTo(apk)
+            val whole = sum == wanted.sha256
+            val good = whole && isOurUpdate(part)
+            if (!good) AppLog.w(TAG, if (whole) "Refused: not this app, not newer or signed by somebody else" else "Refused: wrong SHA-256 sum")
+            good && part.renameTo(apk)
         } catch (e: IOException) {
-            Log.w(TAG, "Download failed", e)
+            AppLog.w(TAG, "Download failed", e)
             false
         } finally {
             part.delete()
@@ -159,7 +162,7 @@ class Updater(
                     commit()
                     true
                 } catch (e: IOException) {
-                    Log.w(TAG, "Installation not started", e)
+                    AppLog.w(TAG, "Installation not started", e)
                     false
                 }
             }
@@ -187,7 +190,7 @@ class Updater(
     }
 
     internal fun installEnded(status: Int, message: String?) {
-        Log.i(TAG, "Installer: $status $message")
+        AppLog.w(TAG, "Installer: status $status, $message")
         val ready = _state.value as? UpdateState.Ready ?: return
         if (status != PackageInstaller.STATUS_FAILURE_ABORTED) _state.value = ready.copy(problem = true)
     }

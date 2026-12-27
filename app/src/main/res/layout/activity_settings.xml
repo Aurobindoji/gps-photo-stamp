@@ -145,6 +145,45 @@
                     android:text="@string/open_github" />
             </LinearLayout>
 
+            <LinearLayout style="@style/Panel">
+
+                <TextView
+                    style="@style/Text.Section"
+                    android:accessibilityHeading="true"
+                    android:text="@string/section_log" />
+
+                <TextView
+                    style="@style/Text.Dim"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/log_text" />
+
+                <LinearLayout
+                    style="@style/Row"
+                    android:layout_marginTop="10dp">
+
+                    <Button
+                        android:id="@+id/logSend"
+                        style="@style/Button"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:text="@string/log_send" />
+
+                    <Button
+                        android:id="@+id/logSave"
+                        style="@style/Button.Outline"
+                        android:layout_width="0dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:text="@string/log_save" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/logView"
+                    style="@style/Button.Outline"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/log_view" />
+            </LinearLayout>
+
             <LinearLayout
                 android:id="@+id/about"
                 style="@style/Panel">

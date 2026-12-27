@@ -10,9 +10,13 @@ import android.view.View
 import android.view.WindowInsets
 import android.widget.Toast
 import com.gpsphotostamp.app.R
+import com.gpsphotostamp.app.ShareProvider
+import com.gpsphotostamp.app.data.AppLog
+import com.gpsphotostamp.app.data.ProblemReport
 import com.gpsphotostamp.app.data.Settings
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import java.io.IOException
 import java.util.Locale
 
 /** What every screen has in common: the chosen language, the screen edges and a scope that ends with it. */
@@ -50,14 +54,31 @@ abstract class BaseActivity : Activity() {
 
     fun toast(text: Int) = Toast.makeText(applicationContext, getString(text), Toast.LENGTH_LONG).show()
 
-    /** Starts something outside this app and says so when the phone has nothing for it. */
-    fun open(intent: Intent) {
+    /** Starts something outside this app. When the phone has nothing for it, says so and returns false. */
+    fun open(intent: Intent, request: Int = NO_ANSWER): Boolean {
         try {
-            startActivity(intent)
-        } catch (_: ActivityNotFoundException) {
-            toast(R.string.no_app)
-        } catch (_: SecurityException) {
-            toast(R.string.no_app)
+            startActivityForResult(intent, request)
+            return true
+        } catch (e: ActivityNotFoundException) {
+            AppLog.w("App", "Cannot start ${intent.action}", e)
+        } catch (e: SecurityException) {
+            AppLog.w("App", "Cannot start ${intent.action}", e)
         }
+        toast(R.string.no_app)
+        return false
+    }
+
+    /** Makes the problem log and shows the ways to send it. False when that did not work. */
+    suspend fun sendReport(): Boolean = try {
+        val file = ProblemReport(this).file()
+        open(Intent.createChooser(ShareProvider.reportIntent(this, file), null))
+    } catch (e: IOException) {
+        AppLog.w("App", "No report", e)
+        toast(R.string.log_failed)
+        false
+    }
+
+    private companion object {
+        const val NO_ANSWER = -1
     }
 }

@@ -13,12 +13,18 @@ import javax.inject.Inject
  *   storeFile, storePassword, keyAlias, keyPassword                 the old key
  *   newStoreFile, newStorePassword, newKeyAlias, newKeyPassword     the new key
  *   lineageFile                                                     from "apksigner rotate"
+ *
+ * Beside the APK it puts GPSPhotoStamp-mapping.txt. Keep that file with the release: the optimizer renumbers
+ * the lines of the code, and in the problem log of a user it is needed to get back to those of the source:
+ *   <Android SDK>/cmdline-tools/latest/bin/retrace GPSPhotoStamp-mapping.txt log.txt
  */
 abstract class SignRelease @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
     @get:InputFile abstract val unsignedApk: RegularFileProperty
     @get:InputFile abstract val signer: RegularFileProperty
     @get:Internal abstract val keys: RegularFileProperty
+    @get:InputFile abstract val mapping: RegularFileProperty
     @get:OutputFile abstract val signedApk: RegularFileProperty
+    @get:OutputFile abstract val keptMapping: RegularFileProperty
 
     @TaskAction
     fun sign() {
@@ -45,7 +51,8 @@ abstract class SignRelease @Inject constructor(private val exec: ExecOperations)
             "--out", signedApk.get().asFile.path, unsignedApk.get().asFile.path,
         )
         apksigner(emptyMap(), "verify", "--verbose", "--print-certs", signedApk.get().asFile.path)
-        logger.lifecycle("Signed: ${signedApk.get().asFile}")
+        mapping.get().asFile.copyTo(keptMapping.get().asFile, overwrite = true)
+        logger.lifecycle("Signed: ${signedApk.get().asFile}\nKeep with it: ${keptMapping.get().asFile}")
     }
 
     private fun apksigner(secrets: Map<String, String>, vararg arguments: String) {
@@ -66,7 +73,9 @@ tasks.register<SignRelease>("signRelease") {
     description = "Builds the release APK and signs it with the release keys."
     dependsOn("assembleRelease")
     unsignedApk.set(layout.buildDirectory.file("outputs/apk/release/app-release-unsigned.apk"))
+    mapping.set(layout.buildDirectory.file("outputs/mapping/release/mapping.txt"))
     signedApk.set(layout.buildDirectory.file("outputs/GPSPhotoStamp.apk"))
+    keptMapping.set(layout.buildDirectory.file("outputs/GPSPhotoStamp-mapping.txt"))
     keys.set(rootProject.layout.projectDirectory.file("signing/keystore.properties"))
     signer.set(file("$sdk/build-tools/36.0.0/lib/apksigner.jar"))
 }

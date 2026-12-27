@@ -156,6 +156,17 @@
     <string name="install_permission">Allow this app to install updates, then tap Install</string>
     <string name="update_failed">The update was not installed. The file did not pass the check, or the download broke off.</string>
     <string name="open_github">Open on GitHub</string>
+    <string name="section_log">Problem log</string>
+    <string name="log_text">If the app does not work properly, send the log: it shows what went wrong. It contains the phone model, the settings and what the camera, GPS and saving did, but not your location, address, note or photos. It never goes anywhere by itself.</string>
+    <string name="log_send">Send log</string>
+    <string name="log_save">Save log</string>
+    <string name="log_view">View log</string>
+    <string name="log_saved">Log file saved</string>
+    <string name="log_failed">The log file could not be made</string>
+    <string name="crashed_title">The app stopped unexpectedly last time</string>
+    <string name="crashed_text">The log can show why. It contains the phone model, the settings and what the app did, but not your location, address, note or photos.\n\nDo you want to send it?</string>
+    <string name="not_now">Not now</string>
+    <string name="close">Close</string>
     <string name="section_about">About</string>
     <string name="about_text">Puts place, coordinates, time and weather on photos and into their EXIF data.</string>
     <string name="privacy">No ads • No account • Your location only goes online to fetch the map, weather and address</string>

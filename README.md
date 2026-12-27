@@ -23,12 +23,14 @@
 - **स्टाम्प सेटिंग्स**: रंग, स्थिति, निर्देशांक और तारीख का रूप, क्या-क्या दिखे; सब लाइव नमूने के साथ।
 - **हिन्दी / English** एक टैप में।
 - **त्योहार वाले आइकन**: होली, दिवाली, ईद, क्रिसमस और नए साल पर, एक दिन पहले से, बिना इंटरनेट के।
+- **समस्या की रिपोर्ट (log)**: किसी फ़ोन पर ऐप ठीक न चले तो सेटिंग्स से log भेजें, फ़ाइल में सेव करें या पढ़ें। ऐप अचानक बंद हो जाए तो अगली बार खुलने पर खुद पूछता है।
 
 ### निजता और सुरक्षा
 
 - कोई विज्ञापन नहीं, कोई account नहीं, कोई ट्रैकिंग नहीं।
 - लोकेशन सिर्फ़ नक्शा, मौसम और पता लाने के लिए इंटरनेट पर जाती है। मौसम के लिए उसे लगभग 1 किमी तक गोल कर दिया जाता है।
 - ऐप आपकी सभी फोटो नहीं देख सकता, सिर्फ़ वही जो आप चुनते हैं और जो उसने खुद बनाई हैं।
+- Log फ़ोन में ही रहता है और तभी बाहर जाता है जब आप उसे भेजें। उसमें फ़ोन का मॉडल, सेटिंग्स और कैमरा, GPS व सेव की जानकारी होती है; आपकी लोकेशन, पता, नोट या फोटो नहीं।
 - ऐप के अंदर से अपडेट तभी इंस्टॉल होता है जब फ़ाइल का आकार और SHA-256 सही हो, वह यही ऐप हो, नया वर्ज़न हो और उसी signing key से बना हो।
 
 | अनुमति | क्यों |
@@ -58,7 +60,7 @@ cd gps-photo-stamp
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-APK यहाँ मिलेगी: `app/build/outputs/apk/debug/app-debug.apk`। रिलीज़ साइन करने का तरीका [gradle/signing.gradle.kts](gradle/signing.gradle.kts) में लिखा है (`./gradlew signRelease`)।
+APK यहाँ मिलेगी: `app/build/outputs/apk/debug/app-debug.apk`। रिलीज़ साइन करने का तरीका [gradle/signing.gradle.kts](gradle/signing.gradle.kts) में लिखा है (`./gradlew signRelease`)। साथ में बनने वाली `GPSPhotoStamp-mapping.txt` सँभालकर रखें: किसी के भेजे log के पंक्ति-नंबर उसी से सोर्स कोड से मिलते हैं।
 
 ---
 
@@ -83,12 +85,14 @@ APK यहाँ मिलेगी: `app/build/outputs/apk/debug/app-debug.apk`
 - **Stamp settings**: colours, position, coordinate and date formats and contents, with a live sample.
 - **Hindi / English** with one tap.
 - **Festival icons** for Holi, Diwali, Eid, Christmas and New Year, from the day before, offline.
+- **Problem log**: when the app does not work properly on a phone, send the log from the settings, save it as a file or read it. After a crash the app offers it by itself the next time it is opened.
 
 ### Privacy and security
 
 - No ads, no account, no tracking.
 - The location only goes online to fetch the map, the weather and the address. For the weather it is rounded to about 1 km.
 - The app cannot see all your photos, only the ones you pick and the ones it made itself.
+- The problem log stays on the phone until you send it. It holds the phone model, the settings and what the camera, GPS and saving did, but not your location, address, note or photos.
 - An in-app update is only installed when its size and SHA-256 sum are right, it is this app, it is newer, and it comes from the same signer.
 
 | Permission | Why |
@@ -118,7 +122,7 @@ Put the SDK path into `local.properties`, for example `sdk.dir=/path/to/Android/
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-The APK is `app/build/outputs/apk/debug/app-debug.apk`. The tests in `app/src/androidTest` need a phone or an emulator: `./gradlew connectedDebugAndroidTest`. How to sign a release is described in [gradle/signing.gradle.kts](gradle/signing.gradle.kts) (`./gradlew signRelease`).
+The APK is `app/build/outputs/apk/debug/app-debug.apk`. The tests in `app/src/androidTest` need a phone or an emulator: `./gradlew connectedDebugAndroidTest`. How to sign a release is described in [gradle/signing.gradle.kts](gradle/signing.gradle.kts) (`./gradlew signRelease`). Keep the `GPSPhotoStamp-mapping.txt` it writes beside the APK: it translates the line numbers in a log that somebody sends back to those of the source code.
 
 ### How it is built
 
@@ -128,14 +132,15 @@ Kotlin with Android's own views, Camera2 and coroutines. There are only two libr
 app/src/main/java/com/gpsphotostamp/app/
 ├── core/       Rules without any Android code, all covered by JVM tests:
 │               coordinates, Plus Codes, EXIF writing, GPS rules, stamp text,
-│               weather requests, release checks, festival dates
-├── data/       Location, addresses, weather, map tiles, photo storage, settings, updates
+│               weather requests, release checks, festival dates, problem log
+├── data/       Location, addresses, weather, map tiles, photo storage, settings, updates,
+│               the report with the problem log
 ├── camera/     Camera2 on a thread of its own
 ├── stamp/      Draws the stamp (for the preview and the saved photo alike) and saves photos
 ├── ui/         The screens
 ├── MainActivity.kt        The three tabs
 ├── FestivalIcon.kt        Launcher icons around festivals
-└── ApkShareProvider.kt    Shares the app's own APK file, and nothing else
+└── ShareProvider.kt       Shares the app's own APK file and the problem log, and nothing else
 ```
 
 ### Credits

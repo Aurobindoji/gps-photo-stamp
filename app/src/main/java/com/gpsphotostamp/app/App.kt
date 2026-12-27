@@ -3,7 +3,7 @@ package com.gpsphotostamp.app
 import android.app.Application
 import android.content.ComponentCallbacks2
 import android.content.Context
-import android.util.Log
+import com.gpsphotostamp.app.data.AppLog
 import com.gpsphotostamp.app.data.Http
 import com.gpsphotostamp.app.data.LocationSource
 import com.gpsphotostamp.app.data.MiniMaps
@@ -29,7 +29,7 @@ class App : Application() {
     /** For work that must finish even when its screen is gone, such as saving a photo. */
     val scope = CoroutineScope(
         SupervisorJob() + Dispatchers.Main.immediate +
-            CoroutineExceptionHandler { _, e -> Log.e("App", "Background work failed", e) },
+            CoroutineExceptionHandler { _, e -> AppLog.w("App", "Background work failed", e) },
     )
 
     val settings by lazy { Settings(this) }
@@ -50,6 +50,7 @@ class App : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        AppLog.start(this)
         scope.launch(Dispatchers.IO) {
             delay(5_000)              // not while the app is starting
             FestivalIcon.scheduleNext(this@App)

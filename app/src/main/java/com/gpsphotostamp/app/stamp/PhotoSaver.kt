@@ -6,12 +6,13 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
 import android.os.Environment
-import android.util.Log
+import android.os.SystemClock
 import com.gpsphotostamp.app.BuildConfig
 import com.gpsphotostamp.app.core.CameraTags
 import com.gpsphotostamp.app.core.ExifSegment
 import com.gpsphotostamp.app.core.SegmentInserter
 import com.gpsphotostamp.app.core.StampText
+import com.gpsphotostamp.app.data.AppLog
 import com.gpsphotostamp.app.data.MiniMaps
 import com.gpsphotostamp.app.data.PhotoDecoder
 import com.gpsphotostamp.app.data.PhotoReader
@@ -51,15 +52,23 @@ class PhotoSaver(
 
     /** Never throws, except when the calling coroutine is cancelled. */
     suspend fun save(source: PhotoSource, stamp: Stamp, prefix: String, mirror: Boolean = false): SaveResult {
+        val started = SystemClock.elapsedRealtime()
         val complete = complete(stamp)
         return withContext(worker) {
             try {
-                SaveResult.Saved(write(source, complete, prefix, mirror))
+                SaveResult.Saved(write(source, complete, prefix, mirror)).also {
+                    val info = complete.info
+                    AppLog.i(
+                        TAG,
+                        "$prefix saved after ${SystemClock.elapsedRealtime() - started} ms, position ${info.position != null}, " +
+                            "address ${info.address.isNotEmpty()}, weather ${!info.weather.isEmpty}, map ${complete.map != null}",
+                    )
+                }
             } catch (e: Exception) {
-                Log.w(TAG, "Photo not saved", e)
+                AppLog.w(TAG, "Photo not saved, ${freeBytes() / 1024 / 1024} MB free", e)
                 if (freeBytes() < MIN_FREE_BYTES) SaveResult.StorageFull else SaveResult.Failed
             } catch (e: OutOfMemoryError) {
-                Log.w(TAG, "Photo not saved", e)
+                AppLog.w(TAG, "Photo not saved", e)
                 SaveResult.Failed
             }
         }
@@ -95,6 +104,7 @@ class PhotoSaver(
         val bitmap = try {
             PhotoDecoder.upright(source, maxPixels, mirror)
         } catch (_: OutOfMemoryError) {
+            AppLog.w(TAG, "Too little memory for the whole photo")
             // A smaller photo is better than none
             PhotoDecoder.upright(source, maxPixels / 4, mirror)
         }

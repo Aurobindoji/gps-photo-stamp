@@ -1,8 +1,11 @@
 package com.gpsphotostamp.app.ui
 
 import android.annotation.SuppressLint
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -11,12 +14,14 @@ import android.text.SpannableStringBuilder
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import android.view.ViewGroup
+import android.widget.ArrayAdapter
+import android.widget.ListView
 import android.widget.RadioGroup
 import android.widget.Switch
 import android.widget.TextView
-import com.gpsphotostamp.app.ApkShareProvider
 import com.gpsphotostamp.app.BuildConfig
 import com.gpsphotostamp.app.R
+import com.gpsphotostamp.app.ShareProvider
 import com.gpsphotostamp.app.app
 import com.gpsphotostamp.app.core.CoordinateFormat
 import com.gpsphotostamp.app.core.DateFormatOption
@@ -28,17 +33,23 @@ import com.gpsphotostamp.app.core.StampPosition
 import com.gpsphotostamp.app.core.StampText
 import com.gpsphotostamp.app.core.StampTheme
 import com.gpsphotostamp.app.core.Weather
+import com.gpsphotostamp.app.data.AppLog
+import com.gpsphotostamp.app.data.ProblemReport
 import com.gpsphotostamp.app.data.UpdateState
 import com.gpsphotostamp.app.databinding.ActivitySettingsBinding
 import com.gpsphotostamp.app.stamp.Stamp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Locale
 import java.util.TimeZone
 
-/** Stamp settings with a live sample, app update and information about the app. */
+/** Stamp settings with a live sample, app update, problem log and information about the app. */
 class SettingsActivity : BaseActivity() {
     private lateinit var ui: ActivitySettingsBinding
     private var waitingForPermission = false
+    private var reporting: Job? = null
     private val config: StampConfig get() = app.settings.stamp.value
 
     override fun onCreate(state: Bundle?) {
@@ -52,6 +63,7 @@ class SettingsActivity : BaseActivity() {
         stampChoices()
         toggles()
         about()
+        problemLog()
         update()
         scope.launch { app.settings.stamp.collect { ui.sample.show(Stamp(SAMPLE.copy(timeMillis = System.currentTimeMillis()), it, null)) } }
         if (intent.getBooleanExtra(TO_UPDATE, false) && state == null) {
@@ -177,10 +189,58 @@ class SettingsActivity : BaseActivity() {
         }
     }
 
+    // ---- problem log ----
+
+    private fun problemLog() {
+        ui.logSend.setOnClickListener { report { sendReport() } }
+        ui.logView.setOnClickListener { report { showReport() } }
+        ui.logSave.setOnClickListener {
+            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).setType("text/plain").addCategory(Intent.CATEGORY_OPENABLE)
+            open(intent.putExtra(Intent.EXTRA_TITLE, ProblemReport(this).fileName), SAVE_LOG)
+        }
+    }
+
+    /** Making the report takes a moment, in which a second tap must not start another one. */
+    private fun report(work: suspend () -> Unit) {
+        if (reporting?.isActive != true) reporting = scope.launch { work() }
+    }
+
+    private suspend fun showReport() {
+        val lines = ProblemReport(this).text().trimEnd().lines()
+        val list = ListView(this).apply {
+            adapter = ArrayAdapter(context, R.layout.item_log, lines)
+            divider = null
+            selector = ColorDrawable(Color.TRANSPARENT)
+            isFastScrollEnabled = true
+        }
+        AlertDialog.Builder(this).setTitle(R.string.section_log).setView(list).setPositiveButton(R.string.close, null).show()
+    }
+
+    /** Goes on when this screen is closed meanwhile. */
+    private fun saveReport(target: Uri) = app.scope.launch {
+        val text = ProblemReport(applicationContext).text()
+        val saved = withContext(Dispatchers.IO) {
+            try {
+                // "t" also empties an older file that the user chose to replace
+                contentResolver.openOutputStream(target, "wt")?.use { it.write(text.toByteArray()) } != null
+            } catch (e: Exception) {                // whatever the storage app behind the address throws
+                AppLog.w("Settings", "Log not saved", e)
+                false
+            }
+        }
+        toast(if (saved) R.string.log_saved else R.string.log_failed)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(request: Int, result: Int, data: Intent?) {
+        super.onActivityResult(request, result, data)
+        if (request == SAVE_LOG && result == RESULT_OK) data?.data?.let(::saveReport)
+    }
+
     // ---- about ----
 
     private fun about() {
-        ui.shareApp.setOnClickListener { open(Intent.createChooser(ApkShareProvider.shareIntent(this), null)) }
+        ui.shareApp.setOnClickListener { open(Intent.createChooser(ShareProvider.apkIntent(this), null)) }
         for ((name, text) in OTHER_APPS) {
             val row = layoutInflater.inflate(R.layout.item_app, ui.about, false) as TextView
             row.text = SpannableStringBuilder(name).apply {
@@ -196,6 +256,7 @@ class SettingsActivity : BaseActivity() {
 
     companion object {
         private const val TO_UPDATE = "update"
+        private const val SAVE_LOG = 1
         private val OTHER_APPS = listOf(
             "FastPlanPDF" to R.string.fastplanpdf,
             "FastPlanDWG" to R.string.fastplandwg,

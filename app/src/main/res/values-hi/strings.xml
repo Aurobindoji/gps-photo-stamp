@@ -154,6 +154,17 @@
     <string name="install_permission">इस ऐप को अपडेट इंस्टॉल करने की अनुमति दें, फिर “इंस्टॉल करें” छुएँ</string>
     <string name="update_failed">अपडेट इंस्टॉल नहीं हुआ। फ़ाइल जाँच में सही नहीं निकली या डाउनलोड बीच में रुक गया।</string>
     <string name="open_github">GitHub पर खोलें</string>
+    <string name="section_log">समस्या की रिपोर्ट (log)</string>
+    <string name="log_text">ऐप ठीक न चले तो log भेजें, उससे गड़बड़ी का पता चलता है। इसमें फ़ोन का मॉडल, सेटिंग्स और कैमरा, GPS व सेव की जानकारी होती है; आपकी लोकेशन, पता, नोट या फोटो नहीं। यह अपने आप कहीं नहीं जाता।</string>
+    <string name="log_send">Log भेजें</string>
+    <string name="log_save">Log सेव करें</string>
+    <string name="log_view">Log देखें</string>
+    <string name="log_saved">Log की फ़ाइल सेव हो गई</string>
+    <string name="log_failed">Log की फ़ाइल नहीं बन सकी</string>
+    <string name="crashed_title">पिछली बार ऐप अचानक बंद हो गया था</string>
+    <string name="crashed_text">Log से इसकी वजह पता चल सकती है। इसमें फ़ोन का मॉडल, सेटिंग्स और ऐप ने क्या किया यह होता है; आपकी लोकेशन, पता, नोट या फोटो नहीं।\n\nक्या आप log भेजना चाहेंगे?</string>
+    <string name="not_now">अभी नहीं</string>
+    <string name="close">बंद करें</string>
     <string name="section_about">ऐप के बारे में</string>
     <string name="about_text">फोटो पर और उसके EXIF डेटा में जगह, निर्देशांक, समय और मौसम लगाने वाला ऐप।</string>
     <string name="privacy">कोई विज्ञापन नहीं • कोई account नहीं • आपकी लोकेशन सिर्फ़ नक्शा, मौसम और पता लाने के लिए इंटरनेट पर जाती है</string>

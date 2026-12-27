@@ -46,7 +46,7 @@ class GuardTest {
     @Test
     fun theAppSharesItsApkAndNothingElse() {
         val resolver = context.contentResolver
-        val address = ApkShareProvider.shareIntent(context).clipData!!.getItemAt(0).uri
+        val address = ShareProvider.apkIntent(context).clipData!!.getItemAt(0).uri
         assertEquals(File(context.applicationInfo.sourceDir).length(), resolver.openInputStream(address)!!.use { it.readBytes() }.size.toLong())
         assertEquals("application/vnd.android.package-archive", resolver.getType(address))
         val base = "content://${context.packageName}.share"

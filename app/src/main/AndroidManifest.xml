@@ -140,7 +140,7 @@
             android:exported="false" />
 
         <provider
-            android:name=".ApkShareProvider"
+            android:name=".ShareProvider"
             android:authorities="${applicationId}.share"
             android:exported="false"
             android:grantUriPermissions="true" />

@@ -12,6 +12,7 @@ import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
 import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
 import android.content.pm.PackageManager.DONT_KILL_APP
 import com.gpsphotostamp.app.core.Festival
+import com.gpsphotostamp.app.data.AppLog
 import java.util.Calendar
 
 /** Switches the launcher icon around festivals. All icons are inside the app, so this works offline. */
@@ -37,6 +38,7 @@ object FestivalIcon {
         if (isOn == on) return
         val state = if (on) COMPONENT_ENABLED_STATE_ENABLED else COMPONENT_ENABLED_STATE_DISABLED
         manager.setComponentEnabledSetting(component, state, DONT_KILL_APP)
+        if (on) AppLog.i("Icon", "Now $alias")
     }
 
     /** One alarm for the next day the icon really changes. It does not wake the phone. */

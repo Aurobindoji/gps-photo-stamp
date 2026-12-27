@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.util.LruCache
 import com.gpsphotostamp.app.core.LatLng
+import com.gpsphotostamp.app.core.LogText
 import com.gpsphotostamp.app.core.MapStyle
 import com.gpsphotostamp.app.core.Mercator
 import kotlinx.coroutines.Dispatchers
@@ -81,16 +82,21 @@ class TileStore(cacheDir: File, private val http: Http) {
 
     private suspend fun download(id: TileId, file: File): Bitmap? = try {
         val bytes = http.get(id.provider.url(id.z, id.x, id.y), MAX_TILE_BYTES, "image/*")
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, OPTIONS)?.also { store(file, bytes) }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, OPTIONS)?.also { store(file, bytes) }.also { note(id, if (it != null) "works" else "no picture") }
     } catch (e: HttpStatusException) {
         if (e.code == 404) {
             if (missing.size > 2000) missing.clear()
             missing.add(id)
+        } else {
+            note(id, "HTTP ${e.code}")
         }
         null
-    } catch (_: IOException) {
+    } catch (e: IOException) {
+        note(id, LogText.brief(e))
         null
     }
+
+    private fun note(id: TileId, state: String) = AppLog.change("Map", id.provider.name, state)
 
     private fun decode(file: File): Bitmap? =
         if (file.exists()) BitmapFactory.decodeFile(file.path, OPTIONS) else null

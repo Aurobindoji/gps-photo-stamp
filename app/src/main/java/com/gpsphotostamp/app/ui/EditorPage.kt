@@ -15,6 +15,7 @@ import com.gpsphotostamp.app.core.MapStyle
 import com.gpsphotostamp.app.core.PhotoInfo
 import com.gpsphotostamp.app.core.StampText
 import com.gpsphotostamp.app.core.Weather
+import com.gpsphotostamp.app.data.AppLog
 import com.gpsphotostamp.app.data.Keyed
 import com.gpsphotostamp.app.data.MiniMap
 import com.gpsphotostamp.app.data.PhotoDecoder
@@ -105,7 +106,8 @@ class EditorPage(private val host: MainActivity, parent: ViewGroup, state: Bundl
                 val copy = app.importer.copy(uri)
                 val details = withContext(Dispatchers.IO) { PhotoReader.details(PhotoSource.Image(copy).exif()) }
                 show(copy, details)
-            } catch (_: IOException) {
+            } catch (e: IOException) {
+                AppLog.w("Editor", "Photo not opened", e)
                 host.toast(R.string.photo_unreadable)
                 file = null
             }

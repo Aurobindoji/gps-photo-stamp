@@ -21,10 +21,11 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
-import android.util.Log
+import android.os.SystemClock
 import android.util.Size
 import android.view.Surface
 import android.view.SurfaceHolder
+import com.gpsphotostamp.app.data.AppLog
 import com.gpsphotostamp.app.data.FlashMode
 import com.gpsphotostamp.app.data.PhotoSource
 import java.util.concurrent.CountDownLatch
@@ -60,9 +61,12 @@ class CameraEngine(private val context: Context, private val listener: Listener)
     private var flash = FlashMode.AUTO
     private var focusState: Int? = null
     private var exposureState: Int? = null
+    private var openedAt = 0L
     private var shot: Shot? = null
 
     private class Shot(val device: Int, val done: (PhotoSource.Shot?) -> Unit) {
+        private val startedAt = SystemClock.elapsedRealtime()
+        val millis get() = SystemClock.elapsedRealtime() - startedAt
         var step = Step.FOCUSING
         var useFlash = false
         var measuring = false
@@ -77,12 +81,13 @@ class CameraEngine(private val context: Context, private val listener: Listener)
         val chosen = try {
             find(front) ?: find(!front)
         } catch (e: CameraAccessException) {
-            Log.w(TAG, "Cameras not readable", e)
+            AppLog.w(TAG, "Cameras not readable", e)
             null
         } catch (e: RuntimeException) {          // some phones throw odd errors here while the camera service restarts
-            Log.w(TAG, "Cameras not readable", e)
+            AppLog.w(TAG, "Cameras not readable", e)
             null
         }
+        AppLog.change(TAG, "chosen", "$chosen")
         main.post { if (chosen != null) listener.onCameraChosen(chosen) else listener.onNoCamera() }
     }
 
@@ -169,6 +174,7 @@ class CameraEngine(private val context: Context, private val listener: Listener)
 
     @SuppressLint("MissingPermission")   // a missing permission arrives as SecurityException
     private fun openNow(spec: CameraSpec, surface: Surface, mine: Int) = guarded {
+        openedAt = SystemClock.elapsedRealtime()
         manager.openCamera(
             spec.id,
             object : CameraDevice.StateCallback() {
@@ -181,10 +187,13 @@ class CameraEngine(private val context: Context, private val listener: Listener)
                     guarded { startSession(camera, spec, surface, mine) }
                 }
 
-                override fun onDisconnected(camera: CameraDevice) = lost(camera)
+                override fun onDisconnected(camera: CameraDevice) {
+                    AppLog.w(TAG, "Another app took the camera")
+                    lost(camera)
+                }
 
                 override fun onError(camera: CameraDevice, error: Int) {
-                    Log.w(TAG, "Camera error $error")
+                    AppLog.w(TAG, "Camera error $error")
                     lost(camera)
                 }
 
@@ -208,11 +217,12 @@ class CameraEngine(private val context: Context, private val listener: Listener)
                 if (mine != generation) return
                 session = configured
                 startPreview()
+                AppLog.i(TAG, "Camera ${spec.id} ready after ${SystemClock.elapsedRealtime() - openedAt} ms")
                 main.post { listener.onCameraReady(spec) }
             }
 
             override fun onConfigureFailed(failed: CameraCaptureSession) {
-                Log.w(TAG, "Camera session refused")
+                AppLog.w(TAG, "Camera session refused")
                 if (mine == generation) fail()
             }
         }
@@ -319,7 +329,18 @@ class CameraEngine(private val context: Context, private val listener: Listener)
         session.capture(
             request.build(),
             object : CameraCaptureSession.CaptureCallback() {
+                override fun onCaptureCompleted(s: CameraCaptureSession, r: CaptureRequest, result: TotalCaptureResult) {
+                    val fired = result[CaptureResult.FLASH_STATE] == CaptureResult.FLASH_STATE_FIRED
+                    AppLog.i(
+                        TAG,
+                        "Exposed after ${shot.millis} ms, flash $flash ${if (fired) "fired" else "not fired"}, " +
+                            "ISO ${result[CaptureResult.SENSOR_SENSITIVITY]}, ${(result[CaptureResult.SENSOR_EXPOSURE_TIME] ?: 0L) / 1_000} us, " +
+                            "focus ${result[CaptureResult.CONTROL_AF_STATE]}, light ${result[CaptureResult.CONTROL_AE_STATE]}, phone turned ${shot.device}",
+                    )
+                }
+
                 override fun onCaptureFailed(s: CameraCaptureSession, r: CaptureRequest, failure: CaptureFailure) {
+                    AppLog.w(TAG, "The camera refused the photo, reason ${failure.reason}")
                     if (this@CameraEngine.shot === shot) finish(null)
                 }
             },
@@ -335,21 +356,23 @@ class CameraEngine(private val context: Context, private val listener: Listener)
                 ByteArray(buffer.remaining()).also { buffer.get(it) }
             }
         } catch (e: IllegalStateException) {
-            Log.w(TAG, "Picture not readable", e)
+            AppLog.w(TAG, "Picture not readable", e)
             null
         } catch (e: OutOfMemoryError) {
-            Log.w(TAG, "Picture not readable", e)
+            AppLog.w(TAG, "Picture not readable", e)
             null
         }
         val spec = spec
         val current = shot
         if (current == null || spec == null) return      // too late: the shot was given up already
+        if (jpeg != null) AppLog.i(TAG, "Picture after ${current.millis} ms, ${jpeg.size / 1024} KB")
         finish(jpeg?.let { PhotoSource.Shot(it, spec.rotationFor(current.device), spec.capture.width > spec.capture.height) })
     }
 
     private fun finish(result: PhotoSource.Shot?) {
         val current = shot ?: return
         shot = null
+        if (result == null) AppLog.w(TAG, "No photo: ended while ${current.step} after ${current.millis} ms")
         main.post { current.done(result) }
     }
 
@@ -384,16 +407,16 @@ class CameraEngine(private val context: Context, private val listener: Listener)
         try {
             block()
         } catch (e: CameraAccessException) {
-            Log.w(TAG, "Camera lost", e)
+            AppLog.w(TAG, "Camera lost", e)
             fail()
         } catch (e: SecurityException) {
-            Log.w(TAG, "Camera not allowed", e)
+            AppLog.w(TAG, "Camera not allowed", e)
             fail()
         } catch (e: IllegalStateException) {
-            Log.w(TAG, "Camera closed meanwhile", e)
+            AppLog.w(TAG, "Camera closed meanwhile", e)
             fail()
         } catch (e: IllegalArgumentException) {
-            Log.w(TAG, "Surface or camera gone", e)
+            AppLog.w(TAG, "Surface or camera gone", e)
             fail()
         }
     }

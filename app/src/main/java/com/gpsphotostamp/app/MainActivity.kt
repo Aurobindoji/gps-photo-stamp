@@ -17,6 +17,7 @@ import android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
 import android.view.View
 import android.view.ViewGroup
 import com.gpsphotostamp.app.core.LatLng
+import com.gpsphotostamp.app.data.AppLog
 import com.gpsphotostamp.app.data.SavedPhoto
 import com.gpsphotostamp.app.data.UpdateState
 import com.gpsphotostamp.app.databinding.ActivityMainBinding
@@ -48,6 +49,7 @@ class MainActivity : BaseActivity() {
     private var restored: Bundle? = null
     private var current = CAMERA_TAB
     private var active = false
+    private var waiting = false                  // for an answer that comes before the pages may start
     private var askedAt = 0L
     private var askedByUser = false
 
@@ -71,6 +73,7 @@ class MainActivity : BaseActivity() {
         // A tab with something typed into it comes back at once, also when it is not the open one
         if (state?.containsKey(EditorPage.STATE) == true) page(EDITOR_TAB)
         select(state?.getInt(TAB) ?: CAMERA_TAB)
+        if (AppLog.hasCrashed()) offerReport()
 
         scope.launch { app.updater.state.collect { ui.update.shown = it.isWaiting } }
         scope.launch {
@@ -111,7 +114,7 @@ class MainActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         active = true
-        page(current).onShow()
+        if (!waiting) page(current).onShow()
     }
 
     override fun onPause() {
@@ -134,6 +137,28 @@ class MainActivity : BaseActivity() {
     override fun onDestroy() {
         pages.forEach { it?.onDestroy() }
         super.onDestroy()
+    }
+
+    /**
+     * After a crash. The pages wait for the answer: should the camera be what crashes on this phone, there
+     * would be no other chance to send the log.
+     */
+    private fun offerReport() {
+        fun goOn() {
+            waiting = false
+            if (active) page(current).onShow()
+        }
+        waiting = true
+        AlertDialog.Builder(this)
+            .setTitle(R.string.crashed_title)
+            .setMessage(R.string.crashed_text)
+            .setPositiveButton(R.string.log_send) { _, _ ->
+                // Once it is on its way, the pages start when the user comes back
+                scope.launch { if (sendReport()) waiting = false else goOn() }
+            }
+            .setNegativeButton(R.string.not_now) { _, _ -> goOn() }
+            .setOnCancelListener { goOn() }
+            .show()
     }
 
     // ---- what the pages ask for ----
@@ -164,12 +189,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun openPicker() {
-        val intent = Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE)
-        try {
-            startActivityForResult(intent, PICK)
-        } catch (_: android.content.ActivityNotFoundException) {
-            toast(R.string.no_app)
-        }
+        open(Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), PICK)
     }
 
     /** Asks for the camera and, in the same go, for the position. */
@@ -206,6 +226,7 @@ class MainActivity : BaseActivity() {
 
     override fun onRequestPermissionsResult(request: Int, permissions: Array<String>, results: IntArray) {
         super.onRequestPermissionsResult(request, permissions, results)
+        AppLog.i("Permissions", permissions.zip(results.toList()).joinToString { (name, result) -> "${name.substringAfterLast('.')} ${result == PERMISSION_GRANTED}" })
         val refused = results.isNotEmpty() && results[0] != PERMISSION_GRANTED
         // After two refusals Android no longer asks: it answers at once, and only the settings can help
         val nothingShown = SystemClock.elapsedRealtime() - askedAt < NOBODY_IS_THIS_FAST_MS
@@ -216,6 +237,7 @@ class MainActivity : BaseActivity() {
             // For the camera nothing is needed here: its page looks again when the question has gone
         }
     }
+
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(request: Int, result: Int, data: Intent?) {
         super.onActivityResult(request, result, data)

@@ -14,6 +14,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
 import android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import com.gpsphotostamp.app.core.LatLng
@@ -138,6 +139,18 @@ class MainActivity : BaseActivity() {
         pages.forEach { it?.onDestroy() }
         super.onDestroy()
     }
+
+    /** While the camera is open, the volume buttons take a photo. Remotes for selfies send the same keys. */
+    override fun onKeyDown(code: Int, event: KeyEvent): Boolean {
+        if (!isShutter(code)) return super.onKeyDown(code, event)
+        if (event.repeatCount == 0) camera.shoot()          // held down, a button still takes only one photo
+        return true
+    }
+
+    override fun onKeyUp(code: Int, event: KeyEvent): Boolean = isShutter(code) || super.onKeyUp(code, event)
+
+    private fun isShutter(code: Int) =
+        (code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN) && current == CAMERA_TAB && camera.isRunning
 
     /**
      * After a crash. The pages wait for the answer: should the camera be what crashes on this phone, there

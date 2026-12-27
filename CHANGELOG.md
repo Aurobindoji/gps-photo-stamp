@@ -7,6 +7,7 @@
 
 ### नया / New
 
+- कैमरा खुला हो तो फ़ोन के **volume बटन** (ऊपर या नीचे) से भी फोटो खिंचती है। बाकी स्क्रीनों पर वे आवाज़ ही बदलते हैं। *While the camera is open, the phone's volume buttons take a photo too. Everywhere else they change the volume.*
 - सेटिंग्स में **समस्या की रिपोर्ट (log)**: उसे भेजा, फ़ाइल में सेव किया या पढ़ा जा सकता है, ताकि किसी भी फ़ोन की गड़बड़ी जाँची जा सके। उसमें फ़ोन का मॉडल, सेटिंग्स और कैमरा, GPS व सेव की जानकारी होती है; लोकेशन, पता, नोट या फोटो नहीं। ऐप अचानक बंद हो जाए तो अगली बार खुलने पर, कैमरा चालू होने से पहले, log भेजने को पूछता है। *A problem log in the settings that can be sent, saved as a file or read, so that problems on any phone can be looked into. It holds the phone model, the settings and what the camera, GPS and saving did, but no location, address, note or photo. After a crash the app offers it the next time it is opened, before the camera starts.*
 
 ### ठीक की गई कमियाँ / Fixed

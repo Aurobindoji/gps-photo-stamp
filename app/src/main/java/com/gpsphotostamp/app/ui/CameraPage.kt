@@ -262,7 +262,11 @@ class CameraPage(private val host: MainActivity, parent: ViewGroup, state: Bundl
 
     // ---- taking photos ----
 
-    private fun shoot() {
+    /** Without the camera permission there is nothing to take, and the volume buttons keep their own job. */
+    val isRunning get() = visible && host.granted(CAMERA)
+
+    /** Does nothing while the camera is not ready for the next photo. */
+    fun shoot() {
         val camera = spec ?: return
         if (!cameraOpen || capturing || savingCount >= MAX_SAVING || !host.canSave()) return
         val stamp = stampNow(forPhoto = true)
